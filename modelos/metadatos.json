@@ -1,0 +1,62 @@
+{
+  "modelo_dnf": "Regresión logística · caso 4 · escaladas + one-hot",
+  "modelo_ritmo": "Random Forest · caso 1 · sin escalar + label encoding",
+  "hiperparametros_dnf": "{'C': 0.01}",
+  "hiperparametros_ritmo": "{'max_depth': 32, 'min_samples_leaf': 5}",
+  "entrenado_con": "las temporadas 2003–2020 (los mismos modelos de la tabla final y de la prueba)",
+  "ap_cv": [
+    0.32437412316794206,
+    0.023645864766446745
+  ],
+  "ap_prueba": 0.16167741656769952,
+  "mae_cv": [
+    0.726606537096462,
+    0.010097417214740135
+  ],
+  "mae_prueba": 0.6042086748992916,
+  "tasa_dnf_reciente": 0.13583007266629402,
+  "cupo": 3,
+  "predictoras": [
+    "grid",
+    "pos_qualy",
+    "gap_qualy",
+    "edad",
+    "experiencia",
+    "tasa_dnf_piloto",
+    "tasa_mec_escuderia",
+    "puntos_piloto",
+    "puntos_escuderia",
+    "ritmo_piloto_prev5",
+    "ritmo_esc_prev3",
+    "gap_esc_prev3",
+    "dnf_esc_temp",
+    "tasa_acc_piloto",
+    "dnf_circuito_hist",
+    "gap_vs_companero",
+    "salida_pitlane",
+    "sin_tiempo_qualy",
+    "debutante",
+    "escuderia",
+    "circuito",
+    "tipo_circuito"
+  ],
+  "medianas": {
+    "grid": 11.0,
+    "pos_qualy": 11.0,
+    "gap_qualy": 1.847007006024981,
+    "edad": 27.58521560574949,
+    "experiencia": 71.0,
+    "tasa_dnf_piloto": 0.2,
+    "tasa_mec_escuderia": 0.1,
+    "puntos_piloto": 10.0,
+    "puntos_escuderia": 23.0,
+    "ritmo_piloto_prev5": 1.832407761314836,
+    "ritmo_esc_prev3": 1.9079839643034462,
+    "gap_esc_prev3": 1.9420003855775025,
+    "dnf_esc_temp": 0.20833333333333334,
+    "tasa_acc_piloto": 0.05,
+    "dnf_circuito_hist": 0.413994645705172,
+    "gap_vs_companero": 0.0
+  },
+  "sklearn": "1.9.0"
+}

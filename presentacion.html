@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F1 · Proyecto final</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --plano: #0b0b0b; --superficie: #191919; --borde: rgba(255,255,255,0.10);
+  --tinta: #efefef; --tinta2: #9c9c9c; --rejilla: #303030; --eje: #474747;
+  --rojo: #e10600; --rojo2: #ff2a1f; --s1: #338ced; --s2: #e76624; --bueno: #53c556;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #07080b; color: var(--tinta); font-family: "Titillium Web", system-ui, sans-serif; overflow: hidden; }
+b, strong { font-weight: 700; }
+#escena { position: fixed; inset: 0; display: block; }
+
+/* ---------- semáforo de largada ---------- */
+#largada { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 100%, rgba(60,0,0,.55) 0%, rgba(7,8,11,.86) 55%); transition: opacity .7s; }
+#largada h1 { font-size: clamp(30px, 4.6vw, 70px); font-weight: 900; line-height: 1.02; text-align: center; letter-spacing: -0.5px; text-shadow: 0 4px 30px #000; }
+#largada h1 em { color: var(--rojo2); font-style: normal; }
+#largada .sub { color: #c9c9c9; margin-top: 14px; font-size: clamp(13px, 1.3vw, 18px); text-align: center; max-width: 900px; }
+.semaforo { display: flex; gap: 18px; margin: 40px 0 28px; padding: 16px 22px; background: rgba(10,10,10,.9); border-radius: 14px; border: 1px solid #2a2a2a; }
+.semaforo .col { display: flex; flex-direction: column; gap: 10px; padding: 10px; background: #050505; border-radius: 10px; }
+.semaforo .luz { width: clamp(30px, 3.6vw, 52px); height: clamp(30px, 3.6vw, 52px); border-radius: 50%; background: #2b0d0d; transition: background .08s, box-shadow .08s; }
+.semaforo .luz.on { background: #ff1a10; box-shadow: 0 0 24px 6px rgba(255,26,16,.55); }
+#btnLargar { font: inherit; font-weight: 700; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; color: #fff; background: var(--rojo);
+  border: 0; padding: 12px 34px; border-radius: 999px; cursor: pointer; }
+#btnLargar:hover { background: var(--rojo2); }
+#largada .pista-hint { color: var(--tinta2); font-size: 13px; margin-top: 14px; }
+
+/* ---------- HUD ---------- */
+#hud { position: fixed; z-index: 12; left: 18px; top: 14px; display: flex; gap: 12px; align-items: center; pointer-events: none; }
+#hud .equipo { font-weight: 900; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 2px 8px #000; }
+#hud .equipo span { color: var(--rojo2); }
+#hud .parada { font-variant-numeric: tabular-nums; color: #cfcfcf; font-size: 13px; background: rgba(0,0,0,.55); padding: 2px 10px; border-radius: 999px; }
+#velo { position: fixed; z-index: 12; left: 18px; bottom: 16px; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px #000; pointer-events: none; }
+#velo .n { font-size: 44px; line-height: 1; } #velo .u { color: var(--tinta2); font-size: 13px; margin-left: 4px; }
+#minimapa { position: fixed; z-index: 12; left: 16px; top: 50px; width: 210px; height: 150px; background: rgba(8,8,10,.72);
+  border: 1px solid var(--borde); border-radius: 12px; }
+#puntos { position: fixed; z-index: 12; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center;
+  background: rgba(8,8,10,.72); border: 1px solid var(--borde); border-radius: 999px; padding: 6px 10px; }
+#puntos button { font: inherit; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #444; background: #1a1a1d; color: #bbb;
+  font-weight: 700; font-size: 13px; cursor: pointer; }
+#puntos button.visitada { background: #3a0b09; color: #ffb3ad; border-color: #6b1410; }
+#puntos button.actual { background: var(--rojo); color: #fff; border-color: #ff6b63; }
+#puntos .flecha-nav { width: auto; border-radius: 999px; padding: 0 12px; background: #222; color: var(--tinta); }
+
+/* ---------- la diapositiva ---------- */
+#slide { position: fixed; z-index: 10; inset: 56px 1.6vw 70px 30vw; padding: 28px 36px 24px; overflow-y: auto;
+  background: rgba(13,13,16,.86); backdrop-filter: blur(9px) saturate(1.1); -webkit-backdrop-filter: blur(9px);
+  border: 1px solid rgba(255,255,255,.12); border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  opacity: 0; transform: translateY(36px) scale(.97); pointer-events: none; transition: opacity .5s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+#slide.visible { opacity: 1; transform: none; pointer-events: auto; }
+#slide .numero { position: absolute; right: 24px; top: 4px; font-size: 96px; font-weight: 900; line-height: 1; color: transparent;
+  -webkit-text-stroke: 2px rgba(225,6,0,.35); pointer-events: none; }
+#slide .franja { position: absolute; left: 0; top: 24px; bottom: 24px; width: 6px; border-radius: 0 4px 4px 0;
+  background: repeating-linear-gradient(180deg, var(--rojo) 0 14px, #f2f2f2 14px 28px); }
+
+/* ---------- contenido de cada diapositiva ---------- */
+.kicker { color: var(--rojo2); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 13px; }
+h2 { font-size: clamp(24px, 2.4vw, 38px); font-weight: 900; line-height: 1.05; margin: 4px 0 6px; max-width: 85%; }
+.bajada { color: var(--tinta2); font-size: 16px; margin-bottom: 16px; max-width: 1100px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.card { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; }
+.card h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.card h3 .tag { color: var(--rojo2); }
+.card p, .card li { font-size: 15px; line-height: 1.35; color: #d8d8d8; }
+.card ul { padding-left: 18px; }
+.card li { margin: 3px 0; }
+.card.acento { border-color: #6b1410; background: linear-gradient(180deg, #23100f 0%, var(--superficie) 80%); }
+.tile { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px; }
+.tile .v { font-size: clamp(26px, 2.6vw, 40px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .l { color: var(--tinta2); font-size: 13px; margin-top: 4px; line-height: 1.25; }
+.nota { margin-top: 14px; padding: 10px 14px; border-left: 3px solid var(--rojo); background: #141416; border-radius: 0 8px 8px 0; font-size: 15px; line-height: 1.4; }
+.nota b { color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { padding: 4px 10px; border-radius: 999px; background: #222226; border: 1px solid #333; font-size: 13px; }
+.chip.pca { border-color: var(--s1); color: #cfe4fc; }
+.flecha { color: var(--tinta2); }
+table.t { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.t th { text-align: left; color: var(--tinta2); font-weight: 600; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--eje); vertical-align: bottom; }
+table.t td { padding: 6px 8px; border-bottom: 1px solid var(--rejilla); }
+table.t td.num, table.t th.num { text-align: right; }
+table.heat td.celda { text-align: center; border: 2px solid #111; border-radius: 6px; cursor: default; white-space: nowrap; }
+table.heat td.celda .sd { font-size: 11px; opacity: .8; }
+table.heat td.mejor { outline: 2px solid #fff; outline-offset: -2px; }
+table.heat td.fuera { opacity: .45; }
+.leyenda { display: flex; gap: 14px; flex-wrap: wrap; color: var(--tinta2); font-size: 12px; margin-top: 8px; align-items: center; }
+.leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.seg { display: inline-flex; border: 1px solid #333; border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; color: var(--tinta2); background: #151517; border: 0; padding: 4px 12px; cursor: pointer; }
+.seg button.on { background: #2a2a30; color: var(--tinta); }
+svg text { font-family: "Titillium Web", system-ui, sans-serif; }
+#tip { position: fixed; z-index: 30; pointer-events: none; background: #0f0f10; border: 1px solid #3a3a3a; border-radius: 8px; padding: 6px 9px;
+  font-size: 13px; color: var(--tinta); opacity: 0; transition: opacity .12s; max-width: 320px; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.boton-meta { display: inline-block; margin-top: 18px; font-weight: 700; font-size: 20px; letter-spacing: 1px; text-transform: uppercase; color: #fff;
+  background: var(--rojo); padding: 12px 30px; border-radius: 999px; text-decoration: none; }
+.boton-meta:hover { background: var(--rojo2); }
+.cuadros { height: 18px; margin: 10px 0 14px; background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 18px 18px; border-radius: 3px; opacity: .9; max-width: 85%; }
+@media (max-width: 900px) { #slide { inset: 56px 8px 70px 8px; } .grid2, .grid3, .grid4 { grid-template-columns: 1fr; } #minimapa { display: none; } #slide .numero { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="escena"></canvas>
+
+<div id="largada">
+  <h1>¿Podemos anticipar <em>el riesgo y el ritmo</em><br>de una carrera?</h1>
+  <p class="sub" id="autores"></p>
+  <div class="semaforo" aria-label="semáforo de largada">
+    <div class="col"><div class="luz"></div><div class="luz"></div></div>
+    <div class="col"><div class="luz"></div><div class="luz"></div></div>
+    <div class="col"><div class="luz"></div><div class="luz"></div></div>
+    <div class="col"><div class="luz"></div><div class="luz"></div></div>
+    <div class="col"><div class="luz"></div><div class="luz"></div></div>
+  </div>
+  <button id="btnLargar">Largar</button>
+  <p class="pista-hint">→ / espacio: siguiente parada · ← anterior · los puntos de abajo saltan a cualquier diapositiva</p>
+</div>
+
+<div id="hud"><div class="equipo">F1 · <span>Minería de Datos</span></div><div class="parada" id="hudParada">En parrilla</div></div>
+<canvas id="minimapa" width="420" height="300"></canvas>
+<div id="velo"><span class="n" id="veloN">0</span><span class="u">km/h</span></div>
+<section id="slide" aria-live="polite"></section>
+<nav id="puntos"></nav>
+<div id="tip"></div>
+
+<script>/*__THREE__*/</script>
+<script>
+const D = /*__DATOS__*/null;
+const URL_SIMULADOR = /*__URL_SIMULADOR__*/"simulador";
+// La presentación corre dentro de un iframe de Streamlit (components.html) que no puede navegar la página de arriba.
+// Se hace clic en el enlace «Simulador» de la barra de navegación de Streamlit (mismo origen); si no se puede, se abre en otra pestaña.
+function abrirSimulador(ev) {
+  if (ev) ev.preventDefault();
+  try {
+    const doc = window.parent.document;
+    const enlace = [...doc.querySelectorAll("a[href]")].find(a => /\/simulador\/?$/.test(new URL(a.href, doc.baseURI).pathname));
+    if (enlace && window.parent !== window) { enlace.click(); return false; }
+    if (window.parent !== window) { window.open(window.parent.location.origin + "/simulador", "_blank"); return false; }
+  } catch (e) { /* sin acceso a la página de arriba: archivo suelto */ }
+  window.open(URL_SIMULADOR, "_blank");
+  return false;
+}
+// ------------------------------------------------------------------ utilidades
+const f = (x, d = 3) => (x === null || x === undefined || Number.isNaN(x)) ? "—" : Number(x).toFixed(d);
+const pct = (x, d = 1) => (x === null || x === undefined) ? "—" : (100 * x).toFixed(d) + " %";
+const mil = x => Number(x).toLocaleString("es-CO");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const traslapan = (a, b) => a[0] + a[1] >= b[0] - b[1] && a[0] - a[1] <= b[0] + b[1];
+const nombreCaso = c => D.casos[String(c)];
+const casoCorto = c => ({1: "1 · sin escalar + etiquetas", 2: "2 · sin escalar + one-hot", 3: "3 · escaladas + etiquetas",
+                         4: "4 · escaladas + one-hot", 5: "5 · etiquetas + PCA", 6: "6 · one-hot + PCA"})[c];
+const tip = document.getElementById("tip");
+function conTooltip(root) {
+  root.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("mousemove", e => { tip.innerHTML = el.dataset.tip; tip.style.opacity = 1;
+      const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
+      tip.style.left = x + "px"; tip.style.top = y + "px"; });
+    el.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+}
+function rampaAzul(t) {               // secuencial de un solo tono (azul 700 → 250), t en [0, 1]: más claro = mejor
+  const a = [14, 61, 126], b = [132, 185, 243];
+  const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  return `rgb(${c.join(",")})`;
+}
+
+// ------------------------------------------------------------------ las paradas
+const PARADAS = [
+  {id: "problema", t: "El problema y las dos decisiones"},
+  {id: "datos", t: "Los datos y las variables nuevas"},
+  {id: "casos", t: "Los seis casos del Pipeline"},
+  {id: "pca", t: "PCA, leído"},
+  {id: "tabla_c", t: "Tabla final · abandono"},
+  {id: "tabla_r", t: "Tabla final · ritmo"},
+  {id: "eleccion", t: "El modelo escogido y lo corregido"},
+  {id: "prueba", t: "La prueba, una sola vez"},
+  {id: "marcha", t: "Cómo ponerlo a funcionar"},
+  {id: "nocreer", t: "En qué no creerle"},
+  {id: "meta", t: "Meta: el simulador"},
+];
+
+// ------------------------------------------------------------------ contenido
+const R = {};
+
+R.problema = () => `
+  <div class="kicker">Parada 1 · el negocio</div>
+  <h2>Dos decisiones antes de que se apaguen las luces</h2>
+  <p class="bajada">Somos el departamento de ingeniería y estrategia de una escudería. El sábado por la noche, con lo que se sabe al terminar la clasificación, hay que decidir:</p>
+  <div class="grid2">
+    <div class="card acento"><h3><span class="tag">1 ·</span> ¿A qué autos revisar?</h3>
+      <ul><li><b>Objetivo:</b> <code>dnf</code> = 1 si el auto no termina (${pct(D.g.dnf_tr)} en 2003–2020).</li>
+      <li><b>Error caro:</b> un abandono que no vimos (cuesta 5). Revisar un auto que sí termina cuesta 1.</li>
+      <li><b>Manda:</b> la precisión promedio (AP): premia poner arriba de la lista a los que abandonan. Azar = tasa de abandono.</li></ul></div>
+    <div class="card"><h3><span class="tag">2 ·</span> ¿Qué ritmo esperar?</h3>
+      <ul><li><b>Objetivo:</b> <code>ritmo_carrera</code> = % más lento que el auto más rápido de la carrera.</li>
+      <li><b>Los dos errores cuestan parecido:</b> esperar un auto más rápido (estrategia insostenible) o más lento (oportunidades perdidas).</li>
+      <li><b>Manda:</b> el error absoluto medio (MAE), en puntos de ritmo: 1 punto ≈ 0.9 s por vuelta.</li></ul></div>
+  </div>
+  <div class="nota">La pregunta que cierra el proyecto: <b>¿qué debe hacer el negocio con este resultado, cómo lo pondría a funcionar y cuándo debe dejar de creerle?</b></div>`;
+
+R.datos = () => {
+  const g = D.g;
+  const nombresHist = {ritmo_piloto_prev5: "Ritmo del piloto, últimas 5", ritmo_esc_prev3: "Ritmo de la escudería, últimas 3",
+    gap_esc_prev3: "Gap a la pole de la escudería, últimas 3", dnf_esc_temp: "Abandonos de la escudería en la temporada",
+    tasa_acc_piloto: "Accidentes del piloto, últimas 20", dnf_circuito_hist: "Abandonos históricos del circuito",
+    gap_vs_companero: "Gap con el compañero (mismo sábado)"};
+  return `
+  <div class="kicker">Parada 2 · datos</div>
+  <h2>${mil(g.participaciones)} participaciones, ${g.n_var} variables, cero fuga</h2>
+  <p class="bajada">Ergast / Kaggle, 2003–2024: una fila por piloto y carrera, solo con lo que se conoce antes de largar.</p>
+  <div class="grid4">
+    <div class="tile"><div class="v">${mil(g.n_tr_c)}</div><div class="l">entrenamiento 2003–2020<br>abandona el ${pct(g.dnf_tr)}</div></div>
+    <div class="tile"><div class="v">${mil(g.n_te_c)}</div><div class="l">prueba 2021–2024, abierta una vez<br>abandona el ${pct(g.dnf_te)}</div></div>
+    <div class="tile"><div class="v">15 → ${g.n_var}</div><div class="l">variables: las del Avance 2<br>+ ${g.hist.length} de historial reciente</div></div>
+    <div class="tile"><div class="v">k = 5</div><div class="l">validación cruzada,<br>semilla fija (7)</div></div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card acento"><h3>Lo nuevo: forma reciente del auto y del piloto</h3>
+      <p style="margin-bottom:6px">En el Avance 2 el profesor señaló que los resultados no eran muy buenos. El modelo solo conocía el <i>linaje</i> del equipo y los puntos, que cambian lento.</p>
+      <div class="chips">${g.hist.map(h => `<span class="chip">${nombresHist[h] || h}</span>`).join("")}</div></div>
+    <div class="card"><h3>Cómo se evita la fuga</h3>
+      <ul><li>Fuera: vueltas, tiempo, posición final, paradas en boxes, <code>status</code>.</li>
+      <li>Todo historial termina en la <b>carrera anterior</b> (<code>shift</code>); el de la escudería se agrega por carrera para que no se cuele el compañero.</li>
+      <li>Imputación, winsorización, escalado, codificación y PCA se aprenden <b>dentro del Pipeline</b>, en cada fold.</li></ul></div>
+  </div>`;
+};
+
+R.casos = () => {
+  const filas = [1, 2, 3, 4, 5, 6].map(c => {
+    const [num, cat, pca] = {1: ["sin escalar", "etiquetas", "no"], 2: ["sin escalar", "one-hot", "no"], 3: ["escaladas", "etiquetas", "no"],
+      4: ["escaladas", "one-hot", "no"], 5: ["escaladas", "etiquetas", "sí"], 6: ["escaladas", "one-hot", "sí"]}[c];
+    return `<tr><td><b>${c}</b></td><td>${num}</td><td>${cat}</td><td>${pca === "sí" ? "<b style='color:#cfe4fc'>sí</b>" : "no"}</td><td class="num">${D.columnas[String(c)]}</td></tr>`;
+  }).join("");
+  return `
+  <div class="kicker">Parada 3 · preparación</div>
+  <h2>Seis formas de preparar los mismos datos</h2>
+  <p class="bajada">Los 8 clasificadores y los 8 regresores del semestre pasan por los seis casos: 96 búsquedas de hiperparámetros con <code>GridSearchCV</code>.</p>
+  <div class="grid2">
+    <div class="card"><table class="t"><thead><tr><th>Caso</th><th>Numéricas</th><th>Categóricas</th><th>PCA</th><th class="num">Columnas al modelo</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <div class="card"><h3>Un solo Pipeline, ajustado en cada fold</h3>
+      <div class="chips" style="margin:8px 0 12px">
+        <span class="chip">imputar mediana</span><span class="flecha">→</span><span class="chip">winsorizar p99</span><span class="flecha">→</span>
+        <span class="chip">log1p puntos</span><span class="flecha">→</span><span class="chip">escalar</span><span class="flecha">→</span>
+        <span class="chip">etiquetas / one-hot</span><span class="flecha">→</span><span class="chip pca">escalar todo</span><span class="flecha">→</span>
+        <span class="chip pca">PCA</span><span class="flecha">→</span><span class="chip">modelo</span></div>
+      <ul><li><b>Etiquetas</b> pone a Alpine = 0 y Williams = 11: un orden alfabético que no existe.</li>
+      <li><b>One-hot</b> da a cada escudería y circuito su propia columna.</li>
+      <li><b>PCA necesita escala común</b>: sin escalar, <code>experiencia</code> (0–330) se llevaría los componentes solo por sus unidades.</li></ul></div>
+  </div>`;
+};
+
+R.pca = () => {
+  const p5 = D.pca["5"], p6 = D.pca["6"];
+  const n = D.nombres_cp || {};
+  const cuart = D.cuartil.map(c => `<tr><td>${esc(c.cuartil)}</td><td class="num">${f(c.dnf, 1)} %</td><td class="num">${f(c.ritmo, 2)} %</td></tr>`).join("");
+  const top = cp => D.cargas5.slice().sort((a, b) => Math.abs(b[cp]) - Math.abs(a[cp])).slice(0, 5)
+    .map(r => `<span class="chip">${esc(r.columna)} <b style="color:${r[cp] > 0 ? "#f5a77c" : "#9cc7f7"}">${r[cp] > 0 ? "+" : ""}${f(r[cp], 2)}</b></span>`).join("");
+  return `
+  <div class="kicker">Parada 4 · componentes principales</div>
+  <h2>PCA: ${p5.n} componentes con etiquetas, ${p6.n} con one-hot</h2>
+  <p class="bajada">Regla fijada antes de la tabla: el menor número de componentes que retiene el 90 % de la varianza, ajustado solo con el entrenamiento.</p>
+  <div class="grid2">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h3>Sedimentación</h3>
+        <div class="seg" id="segPca"><button data-c="5" class="on">caso 5 · ${p5.cols} col.</button><button data-c="6">caso 6 · ${p6.cols} col.</button></div>
+      </div>
+      <svg id="scree" viewBox="0 0 560 250" style="width:100%"></svg>
+      <div class="leyenda"><span><i style="background:var(--s1)"></i>% de varianza de cada componente</span>
+        <span><i style="background:var(--s2);height:3px"></i>% acumulado</span><span>– – 90 %</span></div>
+    </div>
+    <div>
+      <div class="card acento" style="margin-bottom:12px"><h3>CP1 · ${esc(n.CP1 ? n.CP1.nombre : "—")}</h3>
+        <p style="margin-bottom:6px">${esc(n.CP1 ? n.CP1.explicacion : "")}</p><div class="chips">${top("CP1")}</div></div>
+      <div class="card" style="margin-bottom:12px"><h3>CP2 · ${esc(n.CP2 ? n.CP2.nombre : "—")}</h3>
+        <p style="margin-bottom:6px">${esc(n.CP2 ? n.CP2.explicacion : "")}</p><div class="chips">${top("CP2")}</div></div>
+      <div class="card"><h3>CP1 ordena el riesgo y el ritmo (caso 5, entrenamiento)</h3>
+        <table class="t"><thead><tr><th>Cuartil de CP1</th><th class="num">% abandono</th><th class="num">Ritmo mediano</th></tr></thead><tbody>${cuart}</tbody></table></div>
+    </div>
+  </div>`;
+};
+function dibujarScree(c) {
+  const p = D.pca[String(c)], svg = document.getElementById("scree"); if (!svg) return;
+  const var_ = p.var, n = var_.length, W = 560, H = 250, m = {l: 38, r: 10, t: 10, b: 28};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / n;
+  const y = v => m.t + ih * (1 - v);
+  let acc = 0, pts = [], out = "";
+  [0, .25, .5, .75, 1].forEach(v => out += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rejilla)" stroke-width="1"/>
+      <text x="${m.l - 6}" y="${y(v) + 4}" fill="var(--tinta2)" font-size="11" text-anchor="end">${v * 100}%</text>`);
+  out += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(.9)}" y2="${y(.9)}" stroke="#777" stroke-dasharray="5 4"/>`;
+  var_.forEach((v, i) => {
+    acc += v; const x = m.l + i * bw; pts.push([x + bw / 2, y(acc)]);
+    const h = ih * v, r = Math.min(4, (bw - 2) / 2, h);
+    out += `<path d="M${x + 1},${y(0)} v${-(h - r)} q0,${-r} ${r},${-r} h${bw - 2 - 2 * r} q${r},0 ${r},${r} v${h - r} z" fill="var(--s1)"
+      data-tip="<b>CP${i + 1}</b><br>${(100 * v).toFixed(1)} % de la varianza<br>acumulado: ${(100 * acc).toFixed(1)} %"/>`;
+  });
+  out += `<polyline points="${pts.map(q => q.join(",")).join(" ")}" fill="none" stroke="var(--s2)" stroke-width="2"/>`;
+  const xn = m.l + (p.n - 0.5) * bw;
+  out += `<line x1="${xn}" x2="${xn}" y1="${m.t}" y2="${y(0)}" stroke="#fff" stroke-width="1.5"/>
+    <text x="${xn + 5}" y="${m.t + 12}" fill="var(--tinta)" font-size="12" font-weight="700">${p.n} componentes</text>
+    <circle cx="${pts[p.n - 1][0]}" cy="${pts[p.n - 1][1]}" r="5" fill="var(--s2)" stroke="var(--superficie)" stroke-width="2"/>
+    <text x="${m.l + iw / 2}" y="${H - 6}" fill="var(--tinta2)" font-size="11" text-anchor="middle">componente (1 … ${n})</text>`;
+  svg.innerHTML = out; conTooltip(svg);
+}
+
+function tablaFinal(obj) {
+  const T = obj === "c" ? D.tabla_c : D.tabla_r, mayor = obj === "c";
+  const modelos = [...new Set(T.map(r => r.modelo))];
+  const mejor = T.reduce((a, b) => (mayor ? b.media > a.media : b.media < a.media) ? b : a);
+  const lo = Math.min(...T.map(r => r.media)), hi = Math.max(...T.map(r => r.media));
+  const cel = (m, c) => T.find(r => r.modelo === m && r.caso === c);
+  const filas = modelos.map(m => `<tr><td>${esc(m)}</td>${[1, 2, 3, 4, 5, 6].map(c => {
+      const r = cel(m, c); const t = mayor ? (r.media - lo) / (hi - lo) : (hi - r.media) / (hi - lo);
+      const emp = traslapan([r.media, r.desv], [mejor.media, mejor.desv]); const esMejor = r === mejor;
+      return `<td class="celda ${esMejor ? "mejor" : ""} ${emp ? "" : "fuera"}" style="background:${rampaAzul(t)};color:${t > .55 ? "#0b0b0b" : "#fff"}"
+        data-tip="<b>${esc(m)}</b> · caso ${esc(nombreCaso(c))}<br>${f(r.media)} ± ${f(r.desv)}<br>${esMejor ? "la mejor celda" : (emp ? "empata con la mejor (bandas se cruzan)" : "no alcanza a la mejor")}">
+        ${f(r.media)}<div class="sd">± ${f(r.desv)}</div></td>`; }).join("")}</tr>`).join("");
+  const ref = obj === "c" ? D.ref_c : D.ref_r;
+  const ef = obj === "c" ? D.efecto_pca_c : D.efecto_pca_r;
+  const cuenta = {ayudo: [], empeoro: [], igual: []};
+  ef.forEach(e => ["et", "oh"].forEach(k => cuenta[e[k].veredicto].push(`${e.modelo} (${k === "et" ? "etiquetas" : "one-hot"})`)));
+  const arboles = ef.filter(e => /Árbol|Random|Gradient/.test(e.modelo));
+  const arbolTxt = arboles.map(e => `${e.modelo}: ${e.et.dif > 0 ? "+" : ""}${f(e.et.dif)} / ${e.oh.dif > 0 ? "+" : ""}${f(e.oh.dif)}`).join(" · ");
+  const rk = obj === "c" ? D.ranking_c : D.ranking_r;
+  const r1 = rk[0], r2 = rk[1];
+  const empatan = T.filter(r => traslapan([r.media, r.desv], [mejor.media, mejor.desv])).length;
+  return `
+  <div class="kicker">Parada ${obj === "c" ? 5 : 6} · la tabla con todo</div>
+  <h2>${obj === "c" ? "Abandono: precisión promedio (AP), más alto es mejor" : "Ritmo: error absoluto medio (MAE), más bajo es mejor"}</h2>
+  <p class="bajada">8 modelos × 6 casos, validación cruzada k = 5 (media ± desviación). Referencia sin aprender: ${f(ref[0])} ± ${f(ref[1])}. ${empatan} de ${T.length} celdas empatan con la mejor.</p>
+  <div class="card"><table class="t heat"><thead><tr><th>Modelo</th>${[1, 2, 3, 4, 5, 6].map(c => `<th style="text-align:center">${casoCorto(c)}</th>`).join("")}</tr></thead>
+    <tbody>${filas}</tbody></table>
+    <div class="leyenda"><span><i style="background:${rampaAzul(1)}"></i>mejor</span><span><i style="background:${rampaAzul(0)}"></i>peor</span>
+      <span><i style="outline:2px solid #fff;background:transparent"></i>la mejor celda</span><span>atenuada: su banda no toca la de la mejor</span></div></div>
+  <div class="grid3" style="margin-top:12px">
+    <div class="card"><h3>¿Qué hizo PCA? (5 vs 3, 6 vs 4)</h3>
+      <p><b>Ayudó:</b> ${cuenta.ayudo.length ? esc(cuenta.ayudo.join(", ")) : "en ningún modelo"}.</p>
+      <p><b>Empeoró:</b> ${cuenta.empeoro.length ? esc(cuenta.empeoro.join(", ")) : "en ningún modelo"}.</p>
+      <p><b>Sin cambio medible:</b> ${cuenta.igual.length} de 16 comparaciones.</p></div>
+    <div class="card"><h3>Los árboles sí lo sienten</h3><p>Cortan una variable a la vez; PCA gira los ejes y cada corte mezcla variables.</p>
+      <p style="margin-top:4px;color:var(--tinta2);font-size:13px">Diferencia con PCA (etiquetas / one-hot): ${esc(arbolTxt)}</p></div>
+    <div class="card acento"><h3>Mejor caso: ${esc(casoCorto(r1.caso))}</h3>
+      <p>${esc(r1.modelo)}: <b>${f(r1.media)} ± ${f(r1.desv)}</b>. El segundo caso (${esc(casoCorto(r2.caso))}, ${esc(r2.modelo)}: ${f(r2.media)}) ${r2.distingue ? "<b>queda fuera de las bandas: la diferencia es medible</b>" : "<b>cae dentro de las bandas: no hay diferencia medible</b>"}.</p></div>
+  </div>`;
+}
+R.tabla_c = () => tablaFinal("c");
+R.tabla_r = () => tablaFinal("r");
+
+R.eleccion = () => {
+  const ec = D.elegido_c, er = D.elegido_r;
+  return `
+  <div class="kicker">Parada 7 · la elección</div>
+  <h2>Se escoge dentro del empate, no por el número más alto</h2>
+  <p class="bajada">Regla fijada antes de ver las tablas: las celdas cuya banda toca la de la mejor empatan; entre ellas gana la más interpretable, con la preparación más legible. PCA va al final del desempate: solo gana si gana de forma medible.</p>
+  <div class="grid2">
+    <div class="card acento"><h3>Abandono → ${esc(ec.modelo)}</h3>
+      <p>Caso ${esc(nombreCaso(ec.caso))} · ${esc(ec.hiper)}</p>
+      <p>AP en validación: <b>${f(ec.media)} ± ${f(ec.desv)}</b> (la mejor: ${esc(D.mejor_c.modelo)}, ${f(D.mejor_c.media)}; empatan ${D.empatadas_c} de ${D.tabla_c.length}).</p></div>
+    <div class="card"><h3>Ritmo → ${esc(er.modelo)}</h3>
+      <p>Caso ${esc(nombreCaso(er.caso))} · ${esc(er.hiper)}</p>
+      <p>MAE en validación: <b>${f(er.media)} ± ${f(er.desv)}</b> (la mejor: ${esc(D.mejor_r.modelo)}, ${f(D.mejor_r.media)}; empatan ${D.empatadas_r} de ${D.tabla_r.length}).</p></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3>Lo corregido: «los resultados no son muy buenos» → 7 variables de historial</h3>
+      <div class="seg" id="segNuevas"><button data-o="ritmo" class="on">Ritmo (MAE)</button><button data-o="dnf">Abandono (AP)</button></div></div>
+    <svg id="dumbbell" viewBox="0 0 900 250" style="width:100%"></svg>
+    <div class="leyenda"><span><i style="background:#8a8a8a;border-radius:50%"></i>sin las variables nuevas (como en el Avance 2)</span>
+      <span><i style="background:var(--s1);border-radius:50%"></i>con las variables nuevas</span><span>barra = ± 1 desviación · mismo modelo, mismos folds</span></div>
+  </div>`;
+};
+function dibujarDumbbell(obj) {
+  const svg = document.getElementById("dumbbell"); if (!svg) return;
+  const rows = D.efecto_nuevas.filter(r => r.objetivo === obj);
+  const W = 900, H = 250, m = {l: 150, r: 150, t: 8, b: 24}, ih = H - m.t - m.b, rh = ih / rows.length;
+  const vals = rows.flatMap(r => [r.sin[0] - r.sin[1], r.sin[0] + r.sin[1], r.con[0] - r.con[1], r.con[0] + r.con[1]]);
+  const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * .05;
+  const x = v => m.l + (W - m.l - m.r) * (v - lo + pad) / (hi - lo + 2 * pad);
+  let out = "";
+  const ticks = 5; for (let i = 0; i <= ticks; i++) { const v = lo - pad + (hi - lo + 2 * pad) * i / ticks;
+    out += `<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--rejilla)"/><text x="${x(v)}" y="${H - 8}" fill="var(--tinta2)" font-size="11" text-anchor="middle">${v.toFixed(3)}</text>`; }
+  rows.forEach((r, i) => {
+    const cy = m.t + rh * (i + .5);
+    const veredicto = r.medible ? (r.mejora ? "mejora medible" : "empeora de forma medible") : "sin diferencia medible";
+    out += `<text x="${m.l - 10}" y="${cy + 4}" fill="var(--tinta)" font-size="12" text-anchor="end">${esc(r.modelo)}</text>
+      <line x1="${x(r.sin[0])}" x2="${x(r.con[0])}" y1="${cy}" y2="${cy}" stroke="#555" stroke-width="2"/>
+      <line x1="${x(r.con[0] - r.con[1])}" x2="${x(r.con[0] + r.con[1])}" y1="${cy + 6}" y2="${cy + 6}" stroke="var(--s1)" stroke-width="2" opacity=".6"/>
+      <circle cx="${x(r.sin[0])}" cy="${cy}" r="5" fill="#8a8a8a" stroke="var(--superficie)" stroke-width="2"/>
+      <circle cx="${x(r.con[0])}" cy="${cy}" r="6" fill="var(--s1)" stroke="var(--superficie)" stroke-width="2"/>
+      <rect x="0" y="${cy - rh / 2}" width="${W}" height="${rh}" fill="transparent" data-tip="<b>${esc(r.modelo)}</b> · caso ${esc(nombreCaso(r.caso))}<br>sin: ${f(r.sin[0])} ± ${f(r.sin[1])}<br>con: ${f(r.con[0])} ± ${f(r.con[1])}<br>${veredicto}"/>
+      <text x="${W - m.r + 10}" y="${cy + 4}" fill="${r.medible && r.mejora ? "var(--bueno)" : "var(--tinta2)"}" font-size="12">${(r.con[0] - r.sin[0] > 0 ? "+" : "") + f(r.con[0] - r.sin[0])} · ${r.medible ? (r.mejora ? "medible ✓" : "peor") : "dentro de bandas"}</text>`;
+  });
+  svg.innerHTML = out; conTooltip(svg);
+}
+
+R.prueba = () => {
+  const pc = D.prueba_c, pr = D.prueba_r;
+  const veces = pc.ap / pc.tasa;
+  const pol = pc.politicas.map(p => `<tr><td>${esc(p.politica)}</td><td class="num">${f(p["% marcados"], 1)} %</td><td class="num">${esc(p["abandonos detectados"])}</td>
+    <td class="num">${f(p["de cada 100 marcados abandonan"], 1)}</td><td class="num">${f(p["costo por auto"])}</td></tr>`).join("");
+  const cupo = pc.politicas.find(p => p.politica.startsWith("cupo"));
+  const red = 1 - pr.mae / pr.mae_ref;
+  return `
+  <div class="kicker">Parada 8 · evaluación (CRISP-DM 5)</div>
+  <h2>2021–2024: la prueba se abre una sola vez</h2>
+  <p class="bajada">Modelos, umbral y cupo ya estaban fijos. La prueba ya se había abierto en el Avance 2 con otros modelos (logística V1 y Random Forest V3): se dice, y el cambio de modelo sale de escoger entre los seis casos, no de mirar la prueba.</p>
+  <div class="grid4">
+    <div class="tile"><div class="v">${f(veces, 2)}×</div><div class="l">mejor que el azar al ordenar los autos por riesgo (AP ${f(pc.ap)} vs ${f(pc.tasa)})</div></div>
+    <div class="tile"><div class="v">${cupo ? f(cupo["de cada 100 marcados abandonan"], 0) : "—"} / 100</div><div class="l">de los autos en la lista de ${D.cupo} por carrera abandonan; al azar serían ${f(100 * pc.tasa, 0)}</div></div>
+    <div class="tile"><div class="v">${f(pr.mae_mediana_s, 1)} s</div><div class="l">por vuelta yerra el ritmo en la mitad de los autos (MAE ${f(pr.mae)} puntos)</div></div>
+    <div class="tile"><div class="v">${f(100 * red, 0)} %</div><div class="l">menos error que suponer el ritmo típico (${f(pr.mae_ref)} puntos)</div></div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card"><h3>Dos políticas de revisión en la prueba</h3>
+      <table class="t"><thead><tr><th>Política</th><th class="num">% marcados</th><th class="num">Abandonos vistos</th><th class="num">Abandonan por cada 100</th><th class="num">Costo/auto</th></tr></thead><tbody>${pol}</tbody></table></div>
+    <div class="card acento"><h3>La frase de negocio</h3>
+      <p>«Si cada sábado revisamos los ${D.cupo} autos que el modelo pone arriba, ${cupo ? f(cupo["de cada 100 marcados abandonan"] / 10, 1) : "—"} de cada 10 revisados iban a abandonar; revisando al azar serían ${f(10 * pc.tasa, 1)}.»</p>
+      <p style="margin-top:8px">«El ritmo esperado se equivoca, en la mitad de los autos, en menos de ${f(pr.mae_mediana_s, 1)} segundos por vuelta, siempre que la carrera no tenga incidentes.»</p>
+      <p style="margin-top:8px;color:var(--tinta2);font-size:13px">Qué tienen en común los errores: los abandonos no vistos salen más adelante (mediana ${f(D.errores_c.grid_nv, 0)}.° vs ${f(D.errores_c.grid_v, 0)}.°) y la mitad son choques; los peores errores de ritmo son carreras con lluvia, bandera roja o daño.</p></div>
+  </div>`;
+};
+
+R.marcha = () => `
+  <div class="kicker">Parada 9 · despliegue (CRISP-DM 6)</div>
+  <h2>Quién lo usa, cuándo, con qué datos y cuándo reentrenar</h2>
+  <div class="grid2">
+    <div class="card"><h3>El sábado por la noche</h3><ul>
+      <li><b>Jefe de mecánicos:</b> revisa primero los ${D.cupo} autos de mayor riesgo; la lista ordena, no ordena revisar.</li>
+      <li><b>Ingeniero de estrategia:</b> plan agresivo o conservador según el ritmo esperado; el domingo, un ritmo real muy peor que el esperado = revisar daño o reglaje.</li>
+      <li>Bajo <i>parc fermé</i> la revisión es inspección permitida, no cambio libre de piezas.</li></ul></div>
+    <div class="card acento"><h3>Fuga en producción: ¿el dato existe a esa hora?</h3><ul>
+      <li>Clasificación, puntos e historial: <b>sí</b>, al terminar la sesión.</li>
+      <li><b>Posición de salida y pit lane: no siempre</b> — las penalizaciones a veces salen el domingo. Se usa la clasificación + penalizaciones anunciadas y la lista se recalcula si cambia.</li>
+      <li>Ritmo reciente: hay que cargar las vueltas de la carrera anterior a tiempo.</li></ul></div>
+    <div class="card"><h3>Revisar y reentrenar</h3><ul>
+      <li>Cada carrera: guardar lista, abandonos, ritmo esperado y real.</li>
+      <li>Cada 5 carreras: ¿la lista abandona más que el promedio? ¿el error en carreras limpias sigue en la banda?</li>
+      <li><b>Reentrenar</b> si la tasa de abandono se aleja &gt; 5 puntos, y siempre antes de un cambio de reglamento (2014, 2022, 2026) o con un equipo nuevo.</li></ul></div>
+    <div class="card"><h3>La tasa de abandono cambió de época</h3><svg id="drift" viewBox="0 0 520 170" style="width:100%"></svg></div>
+  </div>
+  <div class="nota"><b>A quién perjudica un error:</b> al novato marcado por un historial de 1–2 carreras, al puntero que no se revisa (el abandono más caro), al equipo con una estrategia mal calibrada y a los mecánicos, si las falsas alarmas gastan sus horas.</div>`;
+function dibujarDrift() {
+  const svg = document.getElementById("drift"); if (!svg) return;
+  const d = D.drift, W = 520, H = 170, m = {l: 34, r: 18, t: 8, b: 22};
+  const x0 = d[0].year, x1 = d[d.length - 1].year, ymax = Math.ceil(Math.max(...d.map(r => r.tasa_dnf)) * 10) / 10;
+  const x = v => m.l + (W - m.l - m.r) * (v - x0) / (x1 - x0), y = v => m.t + (H - m.t - m.b) * (1 - v / ymax);
+  let out = `<rect x="${x(2020.5)}" y="${m.t}" width="${x(x1) - x(2020.5) + 4}" height="${H - m.t - m.b}" fill="#e76624" opacity=".10"/>
+    <text x="${x(2022.7)}" y="${m.t + 12}" fill="var(--tinta2)" font-size="10" text-anchor="middle">prueba</text>`;
+  for (let v = 0; v <= ymax + 1e-9; v += 0.1) out += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rejilla)"/><text x="${m.l - 5}" y="${y(v) + 4}" fill="var(--tinta2)" font-size="10" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  [2003, 2008, 2013, 2018, 2024].forEach(a => out += `<text x="${x(a)}" y="${H - 6}" fill="var(--tinta2)" font-size="10" text-anchor="middle">${a}</text>`);
+  out += `<polyline points="${d.map(r => `${x(r.year)},${y(r.tasa_dnf)}`).join(" ")}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
+  d.forEach(r => out += `<circle cx="${x(r.year)}" cy="${y(r.tasa_dnf)}" r="4" fill="var(--s1)" stroke="var(--superficie)" stroke-width="2" data-tip="<b>${r.year}</b><br>${(100 * r.tasa_dnf).toFixed(1)} % de abandonos"/>`);
+  svg.innerHTML = out; conTooltip(svg);
+}
+
+R.nocreer = () => {
+  const c = D.confusora;
+  return `
+  <div class="kicker">Parada 10 · límites</div>
+  <h2>En qué no hay que creerle</h2>
+  <div class="grid3">
+    <div class="card acento"><h3>Confusora: el auto</h3>
+      <p>La distancia a la pole y el ritmo se mueven juntos porque los dos dependen del auto: correlación <b>${f(c.rho_total, 2)}</b> entre todos, <b>${f(c.rho_dentro, 2)}</b> dentro del mismo auto y temporada. Saber qué auto es explica el ${f(100 * c.r2_auto, 0)} % del ritmo.</p>
+      <p style="margin-top:6px">Sirve para predecir, no es una palanca: clasificar más cerca no <i>causa</i> correr más rápido.</p></div>
+    <div class="card"><h3>Grupos con pocos datos</h3><ul>
+      <li>Pilotos con 1–2 carreras: un abandono = tasa de 100 %.</li>
+      <li>Circuitos «poco frecuentes» y equipos nuevos.</li>
+      <li>Punteros con historial limpio: el modelo casi nunca los marca, y sus abandonos son los más caros.</li></ul></div>
+    <div class="card"><h3>Cambios en el tiempo y lo que no se sabe el sábado</h3><ul>
+      <li>Abandono: de ${pct(D.g.dnf_tr)} (2003–2020) a ${pct(D.g.dnf_te)} (2021–2024): el umbral del pasado marca de más.</li>
+      <li>Reglamentos nuevos cambian la relación datos → resultado.</li>
+      <li>Choques, lluvia, banderas rojas: el ritmo esperado es el de una carrera <b>sin incidentes</b>.</li></ul></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>Qué se señaló en el Avance 2, qué se hizo y cómo cambió</h3>
+    <table class="t"><thead><tr><th>Se señaló</th><th>Se hizo</th><th>Cómo cambió el resultado</th></tr></thead><tbody>
+    ${D.correcciones.map(r => `<tr><td>${esc(r.senalado)}</td><td>${esc(r.hecho)}</td><td>${esc(r.efecto)}</td></tr>`).join("")}</tbody></table></div>`;
+};
+
+R.meta = () => `
+  <div class="kicker">Meta</div>
+  <div class="cuadros"></div>
+  <h2>Ahora, pruébelo con una carrera</h2>
+  <p class="bajada">El simulador carga los dos modelos escogidos, reentrenados con 2003–2024. Escoja una carrera y un piloto, cambie sus datos y vea el riesgo de abandono, su lugar en la lista de revisión de esa carrera y el ritmo esperado.</p>
+  <div class="grid3">
+    <div class="card"><h3>Qué debe hacer el negocio</h3><p>Usar el riesgo como <b>lista de prioridad con cupo fijo</b>, no como alarma automática, y el ritmo como <b>referencia de una carrera limpia</b>.</p></div>
+    <div class="card"><h3>Cómo ponerlo a funcionar</h3><p>Sábado por la noche, con la clasificación; revisión cada 5 carreras; reentrenar con cada cambio de reglamento.</p></div>
+    <div class="card"><h3>Cuándo dejar de creerle</h3><p>Pilotos nuevos, equipos nuevos, carreras caóticas, o si la lista deja de abandonar más que el promedio.</p></div>
+  </div>
+  <a class="boton-meta" href="${URL_SIMULADOR}" onclick="return abrirSimulador(event)">🏁 Abrir el simulador</a>`;
+
+const DESPUES = {pca: () => { dibujarScree(5); document.querySelectorAll("#segPca button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#segPca button").forEach(x => x.classList.toggle("on", x === b)); dibujarScree(b.dataset.c); }); },
+  eleccion: () => { dibujarDumbbell("ritmo"); document.querySelectorAll("#segNuevas button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#segNuevas button").forEach(x => x.classList.toggle("on", x === b)); dibujarDumbbell(b.dataset.o); }); },
+  marcha: dibujarDrift};
+
+
+// ================================================================== escena 3D
+const N = PARADAS.length;
+const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const lienzo = document.getElementById("escena");
+const renderer = new THREE.WebGLRenderer({canvas: lienzo, antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07080b);
+scene.fog = new THREE.Fog(0x07080b, 140, 520);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.5, 1500);
+
+scene.add(new THREE.HemisphereLight(0x8fa6d6, 0x0d0d0d, 0.55));
+const sol = new THREE.DirectionalLight(0xffffff, 1.25);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, {left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140});
+scene.add(sol, sol.target);
+
+// ---- el circuito: una curva cerrada que recorre el carro (longitud por arco)
+const CTRL = [[-150, 95], [-20, 100], [110, 98], [175, 60], [182, -5], [130, -38], [60, -25], [20, -60], [55, -105], [120, -120],
+              [140, -160], [70, -185], [-60, -180], [-150, -150], [-185, -80], [-130, -40], [-170, 10], [-200, 60]];
+const curva = new THREE.CatmullRomCurve3(CTRL.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, "centripetal");
+const LARGO = curva.getLength();
+const ANCHO = 16;
+const MUESTRAS = 1400;
+const arriba = new THREE.Vector3(0, 1, 0);
+function marco(u) {                       // punto, tangente y normal (hacia la izquierda) en la fracción u del circuito
+  u = ((u % 1) + 1) % 1;
+  const p = curva.getPointAt(u), t = curva.getTangentAt(u).normalize();
+  return {p, t, n: new THREE.Vector3().crossVectors(arriba, t).normalize()};
+}
+function cinta(desde, hasta, y, colorDe) {  // franja paralela a la pista entre dos desplazamientos laterales
+  const pos = [], col = [], idx = [];
+  for (let i = 0; i <= MUESTRAS; i++) {
+    const {p, n} = marco(i / MUESTRAS);
+    const a = p.clone().addScaledVector(n, desde), b = p.clone().addScaledVector(n, hasta);
+    pos.push(a.x, y, a.z, b.x, y, b.z);
+    const c = colorDe(i); col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    if (i < MUESTRAS) { const k = 2 * i; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+const cAsfalto = new THREE.Color(0x121316), cRojo = new THREE.Color(0xd8150f), cBlanco = new THREE.Color(0xf2f2f2), cLinea = new THREE.Color(0xd9d9d9);
+const matVert = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.85, metalness: 0.0, side: THREE.DoubleSide});
+const asfalto = new THREE.Mesh(cinta(-ANCHO / 2, ANCHO / 2, 0.02, () => cAsfalto), matVert); asfalto.receiveShadow = true; scene.add(asfalto);
+const piano = i => (Math.floor(i / 5) % 2 ? cRojo : cBlanco);
+[[ANCHO / 2, ANCHO / 2 + 1.8], [-ANCHO / 2 - 1.8, -ANCHO / 2]].forEach(([a, b]) => {
+  const m = new THREE.Mesh(cinta(a, b, 0.05, piano), matVert); m.receiveShadow = true; scene.add(m); });
+const lineaCentral = new THREE.Mesh(cinta(-0.18, 0.18, 0.06, i => (Math.floor(i / 8) % 2 ? cAsfalto : cLinea)), matVert); scene.add(lineaCentral);
+// pasto y escapatorias
+const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({color: 0x050a06, roughness: 1}));
+suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; scene.add(suelo);
+const grava = new THREE.Mesh(cinta(-ANCHO / 2 - 9, ANCHO / 2 + 9, 0.0, () => new THREE.Color(0x0d0e0c)), new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1}));
+grava.receiveShadow = true; scene.add(grava);
+
+// línea de meta a cuadros
+(function () {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 32; const x = cv.getContext("2d");
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? "#111" : "#fff"; x.fillRect(i * 16, j * 16, 16, 16); }
+  const tex = new THREE.CanvasTexture(cv);
+  const meta = new THREE.Mesh(new THREE.PlaneGeometry(ANCHO, 2.2), new THREE.MeshStandardMaterial({map: tex, roughness: .8}));
+  const {p, t} = marco(0);
+  meta.position.set(p.x, 0.08, p.z); meta.rotation.x = -Math.PI / 2; meta.rotation.z = Math.atan2(t.x, t.z) + Math.PI / 2;
+  scene.add(meta);
+  // pórtico de largada con las cinco luces
+  const port = new THREE.Group(), negro = new THREE.MeshStandardMaterial({color: 0x15161a, roughness: .6, metalness: .4});
+  const n = marco(0).n;
+  [-1, 1].forEach(s => { const poste = new THREE.Mesh(new THREE.BoxGeometry(0.6, 9, 0.6), negro); poste.position.set(s * (ANCHO / 2 + 2), 4.5, 0); port.add(poste); });
+  const viga = new THREE.Mesh(new THREE.BoxGeometry(ANCHO + 5, 1.4, 0.8), negro); viga.position.y = 9; port.add(viga);
+  for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({color: 0x330808}));
+    l.position.set(-3.2 + i * 1.6, 9, 0.42); port.add(l); port.userData["luz" + i] = l; }
+  port.position.set(p.x, 0, p.z); port.lookAt(p.x + t.x, 0, p.z + t.z); port.rotateY(Math.PI);
+  port.position.addScaledVector(t, -6);
+  scene.add(port); window.PORTICO = port;
+})();
+
+// ---- ambiente: tribunas, torres de luz y árboles (sin luces reales: emisivos, para que corra fluido)
+const matTribuna = new THREE.MeshStandardMaterial({color: 0x1c1f27, roughness: .9});
+const matPublico = new THREE.MeshStandardMaterial({color: 0x5a1512, roughness: 1});
+function tribuna(u, lado, largo) {
+  const {p, t, n} = marco(u), g = new THREE.Group();
+  for (let k = 0; k < 4; k++) { const e = new THREE.Mesh(new THREE.BoxGeometry(largo, 1.4, 3), k % 2 ? matTribuna : matPublico);
+    e.position.set(0, 0.7 + k * 1.4, -k * 3); e.castShadow = true; g.add(e); }
+  const techo = new THREE.Mesh(new THREE.BoxGeometry(largo + 2, 0.4, 14), matTribuna); techo.position.set(0, 7.6, -5); g.add(techo);
+  g.position.copy(p).addScaledVector(n, lado * (ANCHO / 2 + 16));
+  g.lookAt(p.x, 0, p.z); scene.add(g);
+}
+tribuna(0.985, 1, 70); tribuna(0.03, -1, 46); tribuna(0.30, 1, 40); tribuna(0.62, -1, 50);
+const matPoste = new THREE.MeshStandardMaterial({color: 0x30323a, metalness: .5, roughness: .5});
+const matFoco = new THREE.MeshBasicMaterial({color: 0xfff4d6});
+for (let i = 0; i < 26; i++) {
+  const {p, n} = marco(i / 26 + 0.013), lado = i % 2 ? 1 : -1, g = new THREE.Group();
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 16, 8), matPoste); poste.position.y = 8; g.add(poste);
+  const foco = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 0.6), matFoco); foco.position.y = 16; g.add(foco);
+  g.position.copy(p).addScaledVector(n, lado * (ANCHO / 2 + 11)); scene.add(g);
+}
+const matArbol = new THREE.MeshStandardMaterial({color: 0x0a1f0f, roughness: 1});
+const azar = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+for (let i = 0; i < 160; i++) {
+  const x = (azar() - .5) * 700, z = (azar() - .5) * 560;
+  let cerca = false; for (let k = 0; k < 60; k++) { const q = curva.getPointAt(k / 60); if (Math.hypot(q.x - x, q.z - z) < 34) { cerca = true; break; } }
+  if (cerca) continue;
+  const h = 6 + azar() * 8, a = new THREE.Mesh(new THREE.ConeGeometry(2 + azar() * 2, h, 7), matArbol);
+  a.position.set(x, h / 2, z); a.castShadow = true; scene.add(a);
+}
+
+// ---- tableros de cada parada
+const posParada = i => (i + 1) / N;        // fracción del circuito; la última parada (meta) cae sobre la línea de llegada
+const tableros = [];
+function texturaTablero(txt, activo) {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 160; const x = cv.getContext("2d");
+  x.fillStyle = activo ? "#e10600" : "#141418"; x.fillRect(0, 0, 256, 160);
+  x.strokeStyle = activo ? "#ff8a84" : "#555"; x.lineWidth = 8; x.strokeRect(4, 4, 248, 152);
+  x.fillStyle = "#fff"; x.font = "900 96px 'Titillium Web', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+  x.fillText(txt, 128, 86);
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t;
+}
+PARADAS.forEach((p, i) => {
+  const {p: q, t, n} = marco(posParada(i) - 0.006), g = new THREE.Group();
+  const poste = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 0.4), matPoste); poste.position.y = 3; g.add(poste);
+  const txt = i === N - 1 ? "META" : String(i + 1);
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(5, 3.1), new THREE.MeshBasicMaterial({map: texturaTablero(txt, false), side: THREE.DoubleSide}));
+  panel.position.y = 6.8; g.add(panel);
+  g.position.copy(q).addScaledVector(n, -(ANCHO / 2 + 4.5));      // al otro lado de la cámara: queda de fondo, detrás del carro
+  g.lookAt(q.x - t.x * 30, 0, q.z - t.z * 30);
+  scene.add(g); tableros.push({panel, txt});
+});
+
+// ---- el carro (nariz hacia +z), hecho con piezas
+function hacerCarro() {
+  const c = new THREE.Group();
+  const rojo = new THREE.MeshStandardMaterial({color: 0xe10600, metalness: .55, roughness: .3});
+  const negro = new THREE.MeshStandardMaterial({color: 0x101012, metalness: .3, roughness: .55});
+  const blanco = new THREE.MeshStandardMaterial({color: 0xf1f1f1, metalness: .2, roughness: .4});
+  const caja = (w, h, l, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); o.position.set(x, y, z); o.castShadow = true; c.add(o); return o; };
+  caja(1.7, 0.1, 4.6, negro, 0, 0.16, -0.1);                      // fondo plano
+  caja(0.85, 0.42, 2.6, rojo, 0, 0.46, 0.0);                      // monocasco
+  caja(0.6, 0.34, 1.7, rojo, 0.72, 0.4, -0.2); caja(0.6, 0.34, 1.7, rojo, -0.72, 0.4, -0.2);   // pontones
+  caja(0.5, 0.55, 1.6, rojo, 0, 0.66, -1.25);                     // cubierta del motor
+  caja(0.06, 0.45, 1.3, rojo, 0, 1.02, -1.4);                     // aleta
+  const nariz = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.38, 1.9, 10), rojo); nariz.rotation.x = Math.PI / 2; nariz.position.set(0, 0.36, 2.15); nariz.castShadow = true; c.add(nariz);
+  caja(2.0, 0.05, 0.5, negro, 0, 0.17, 3.0);                      // alerón delantero
+  caja(0.05, 0.28, 0.6, rojo, 1.0, 0.27, 3.0); caja(0.05, 0.28, 0.6, rojo, -1.0, 0.27, 3.0);
+  caja(1.55, 0.06, 0.48, negro, 0, 1.08, -2.3); caja(1.55, 0.05, 0.3, rojo, 0, 0.86, -2.3);    // alerón trasero
+  caja(0.05, 0.7, 0.62, negro, 0.78, 0.78, -2.3); caja(0.05, 0.7, 0.62, negro, -0.78, 0.78, -2.3);
+  caja(0.5, 0.12, 0.85, negro, 0, 0.72, 0.35);                    // cabina
+  const casco = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), blanco); casco.position.set(0, 0.86, 0.25); c.add(casco);
+  const visera = new THREE.Mesh(new THREE.SphereGeometry(0.225, 16, 8, 0, Math.PI * 2, 0, .6), negro); visera.position.set(0, 0.86, 0.29); visera.rotation.x = 1.2; c.add(visera);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 8, 24, Math.PI), negro); halo.rotation.set(-Math.PI / 2 + 0.25, 0, 0); halo.position.set(0, 0.92, 0.3); c.add(halo);
+  caja(0.86, 0.02, 0.6, blanco, 0, 0.675, 1.2);                   // franja blanca con el número
+  const ruedas = [];
+  [[0.98, 1.65, 0.33], [-0.98, 1.65, 0.33], [1.0, -1.55, 0.38], [-1.0, -1.55, 0.38]].forEach(([x, z, r]) => {
+    const g = new THREE.Group();
+    const llanta = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.42, 22), negro); llanta.rotation.z = Math.PI / 2; llanta.castShadow = true; g.add(llanta);
+    const banda = new THREE.Mesh(new THREE.TorusGeometry(r * .72, 0.025, 6, 22), new THREE.MeshBasicMaterial({color: 0xff2a1f}));
+    banda.rotation.y = Math.PI / 2; banda.position.x = Math.sign(x) * 0.215; g.add(banda);
+    g.position.set(x, r, z); c.add(g); ruedas.push(g);
+  });
+  c.userData.ruedas = ruedas;
+  c.scale.setScalar(1.6);
+  return c;
+}
+const carro = hacerCarro();
+scene.add(carro);
+
+// ---- posición del carro y cámara
+let uCarro = 0, velocidad = 0;
+function colocarCarro(u) {
+  const {p, t} = marco(u);
+  carro.position.set(p.x, 0, p.z);
+  carro.lookAt(p.x + t.x, 0, p.z + t.z);
+  sol.position.set(p.x + 30, 60, p.z + 20); sol.target.position.set(p.x, 0, p.z);
+}
+const camPos = new THREE.Vector3(), camMira = new THREE.Vector3();
+let modoCamara = "persecucion", anguloOrbita = 0;
+function objetivoCamara(dt) {
+  const {p, t, n} = marco(uCarro);
+  if (modoCamara === "persecucion") {
+    return {pos: p.clone().addScaledVector(t, -17).add(new THREE.Vector3(0, 7.5, 0)), mira: p.clone().addScaledVector(t, 8).add(new THREE.Vector3(0, 1.5, 0))};
+  }
+  anguloOrbita += dt * 0.12;                                           // toma lateral, girando despacio detrás de la diapositiva
+  const lado = n.clone().multiplyScalar(Math.cos(anguloOrbita) * 24).addScaledVector(t, Math.sin(anguloOrbita) * 24);
+  return {pos: p.clone().add(lado).add(new THREE.Vector3(0, 8, 0)), mira: p.clone().add(new THREE.Vector3(0, 1.0, 0))};
+}
+
+// ---- minimapa
+const mm = document.getElementById("minimapa"), mx = mm.getContext("2d");
+const xs = CTRL.map(c => c[0]), zs = CTRL.map(c => c[1]);
+const caja2d = {x0: Math.min(...xs) - 30, x1: Math.max(...xs) + 30, z0: Math.min(...zs) - 30, z1: Math.max(...zs) + 30};
+const esc2d = Math.min(mm.width / (caja2d.x1 - caja2d.x0), mm.height / (caja2d.z1 - caja2d.z0));
+const a2d = v => [(v.x - caja2d.x0) * esc2d + (mm.width - (caja2d.x1 - caja2d.x0) * esc2d) / 2, (v.z - caja2d.z0) * esc2d + (mm.height - (caja2d.z1 - caja2d.z0) * esc2d) / 2];
+const trazo = Array.from({length: 241}, (_, i) => a2d(curva.getPointAt(i / 240)));
+function dibujarMinimapa() {
+  mx.clearRect(0, 0, mm.width, mm.height);
+  mx.lineJoin = "round"; mx.lineWidth = 9; mx.strokeStyle = "#3a3a40"; mx.beginPath(); trazo.forEach(([x, y], i) => i ? mx.lineTo(x, y) : mx.moveTo(x, y)); mx.stroke();
+  PARADAS.forEach((_, i) => { const [x, y] = a2d(curva.getPointAt(posParada(i) % 1));
+    mx.fillStyle = i === actual ? "#e10600" : (visitadas.has(i) ? "#6b1410" : "#777"); mx.beginPath(); mx.arc(x, y, 9, 0, Math.PI * 2); mx.fill();
+    mx.fillStyle = "#fff"; mx.font = "700 11px 'Titillium Web', sans-serif"; mx.textAlign = "center"; mx.textBaseline = "middle"; mx.fillText(i === N - 1 ? "M" : i + 1, x, y + 0.5); });
+  const [cx, cy] = a2d(carro.position);
+  mx.fillStyle = "#fff"; mx.strokeStyle = "#e10600"; mx.lineWidth = 3; mx.beginPath(); mx.arc(cx, cy, 7, 0, Math.PI * 2); mx.fill(); mx.stroke();
+}
+
+// ================================================================== navegación
+const slide = document.getElementById("slide"), hud = document.getElementById("hudParada"), veloN = document.getElementById("veloN");
+const puntos = document.getElementById("puntos");
+let actual = -1, viaje = null;
+const visitadas = new Set();
+puntos.innerHTML = `<button class="flecha-nav" id="btnAnt" aria-label="anterior">◀</button>` +
+  PARADAS.map((p, i) => `<button data-i="${i}" title="${p.t}">${i === N - 1 ? "🏁" : i + 1}</button>`).join("") +
+  `<button class="flecha-nav" id="btnSig" aria-label="siguiente">▶</button>`;
+puntos.querySelectorAll("[data-i]").forEach(b => b.onclick = () => ir(+b.dataset.i));
+document.getElementById("btnSig").onclick = () => ir(actual + 1);
+document.getElementById("btnAnt").onclick = () => ir(actual - 1);
+
+function pintarNavegacion() {
+  puntos.querySelectorAll("[data-i]").forEach(b => { const i = +b.dataset.i; b.classList.toggle("actual", i === actual); b.classList.toggle("visitada", visitadas.has(i) && i !== actual); });
+  tableros.forEach((tb, i) => { tb.panel.material.map = texturaTablero(tb.txt, i === actual); tb.panel.material.needsUpdate = true; });
+}
+function mostrar(i) {
+  const p = PARADAS[i];
+  slide.innerHTML = `<div class="franja"></div><div class="numero">${i === N - 1 ? "🏁" : String(i + 1).padStart(2, "0")}</div>` + R[p.id]();
+  conTooltip(slide);
+  if (DESPUES[p.id]) DESPUES[p.id]();
+  slide.scrollTop = 0;
+  requestAnimationFrame(() => slide.classList.add("visible"));
+  hud.textContent = i === N - 1 ? "Bandera a cuadros" : `Parada ${i + 1} de ${N - 1} · ${p.t}`;
+  modoCamara = "orbita"; anguloOrbita = -0.6;
+  pintarNavegacion();
+}
+function ir(i) {
+  if (i < 0 || i >= N || i === actual || largada.style.display !== "none") return;
+  let destino = posParada(i);
+  if (i > actual && destino < uCarro) destino += 1;           // adelante siempre se avanza por la pista
+  if (i < actual && destino > uCarro) destino -= 1;
+  if (actual >= 0) visitadas.add(actual);
+  actual = i;
+  slide.classList.remove("visible");
+  modoCamara = "persecucion";
+  hud.textContent = "en pista…";
+  const dist = Math.abs(destino - uCarro) * LARGO;
+  viaje = {desde: uCarro, hasta: destino, t0: performance.now() + 250, dur: reducido ? 1 : Math.min(4200, 1400 + dist * 3.2), i};
+  pintarNavegacion();
+}
+addEventListener("keydown", e => {
+  if (largada.style.display !== "none") { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); largar(); } return; }
+  if (["ArrowRight", " ", "PageDown"].includes(e.key)) { e.preventDefault(); ir(actual + 1); }
+  if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); ir(actual - 1); }
+});
+
+// ================================================================== bucle de animación
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;      // acelera fuerte y frena fuerte
+let tPrevio = performance.now(), uPrevio = 0, desplazamiento = 0;
+function cuadro(ahora) {
+  const dt = Math.min(0.05, (ahora - tPrevio) / 1000); tPrevio = ahora;
+  if (viaje && ahora >= viaje.t0) {
+    const k = Math.min(1, (ahora - viaje.t0) / viaje.dur);
+    uCarro = viaje.desde + (viaje.hasta - viaje.desde) * ease(k);
+    if (k >= 1) { uCarro = ((viaje.hasta % 1) + 1) % 1; const i = viaje.i; viaje = null; visitadas.add(i); mostrar(i); }
+  }
+  colocarCarro(uCarro);
+  const avance = Math.abs(uCarro - uPrevio) * LARGO; uPrevio = uCarro;
+  velocidad += ((avance / Math.max(dt, 1e-3)) * 3.6 * 1.4 - velocidad) * 0.2;     // km/h de mentira, para el velocímetro
+  veloN.textContent = Math.round(velocidad);
+  carro.userData.ruedas.forEach(r => r.rotation.x += avance / 0.55);
+  const obj = objetivoCamara(dt), suave = modoCamara === "persecucion" ? 0.12 : 0.035;
+  camPos.lerp(obj.pos, suave); camMira.lerp(obj.mira, suave + 0.05);
+  camera.position.copy(camPos); camera.lookAt(camMira);
+  const meta = (modoCamara === "orbita" && innerWidth > 900) ? 0.35 : 0;
+  desplazamiento += (meta - desplazamiento) * 0.06;
+  camera.setViewOffset(innerWidth, innerHeight, desplazamiento * innerWidth, 0, innerWidth, innerHeight);
+  renderer.render(scene, camera);
+  dibujarMinimapa();
+  requestAnimationFrame(cuadro);
+}
+function ajustar() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener("resize", ajustar); ajustar();
+colocarCarro(0);
+{ const o = objetivoCamara(0); camPos.copy(o.pos).add(new THREE.Vector3(18, 10, 0)); camMira.copy(o.mira); }
+requestAnimationFrame(cuadro);
+
+// ================================================================== largada
+const largada = document.getElementById("largada");
+document.getElementById("autores").textContent = (D && D.autores) ? D.autores : "";
+let largando = false;
+function largar() {
+  if (largando) return; largando = true;
+  document.getElementById("btnLargar").style.visibility = "hidden";
+  const cols = [...document.querySelectorAll(".semaforo .col")];
+  const paso = reducido ? 0 : 700;
+  cols.forEach((c, i) => setTimeout(() => { c.querySelectorAll(".luz").forEach(l => l.classList.add("on"));
+    PORTICO.userData["luz" + i].material.color.set(0xff1a10); }, paso * (i + 1)));
+  setTimeout(() => {
+    document.querySelectorAll(".luz").forEach(l => l.classList.remove("on"));
+    for (let i = 0; i < 5; i++) PORTICO.userData["luz" + i].material.color.set(0x330808);
+    largada.style.opacity = 0;
+    setTimeout(() => { largada.style.display = "none"; ir(0); }, reducido ? 0 : 450);
+  }, reducido ? 50 : paso * 5 + 500 + Math.random() * 700);
+}
+document.getElementById("btnLargar").onclick = largar;
+if (!D) document.getElementById("autores").textContent = "No se encontró presentacion.json: corra el notebook completo para generarlo.";
+if (D && D.prototipo) document.querySelector("#hud .equipo").insertAdjacentHTML("beforeend", ' <span style="color:#d28e05;font-size:11px;letter-spacing:0">· PROTOTIPO: cifras de prueba</span>');
+
+// Atajo: #parada=N abre directamente la diapositiva N (sin semáforo)
+const mHash = location.hash.match(/parada=(\d+)/);
+if (mHash) {
+  const k = Math.min(N, Math.max(1, +mHash[1])) - 1;
+  largada.style.display = "none";
+  for (let j = 0; j <= k; j++) visitadas.add(j);
+  actual = k; uCarro = uPrevio = posParada(k) % 1; colocarCarro(uCarro);
+  slide.style.transition = "none"; mostrar(k); slide.classList.add("visible");
+  { modoCamara = "orbita"; const o = objetivoCamara(0); camPos.copy(o.pos); camMira.copy(o.mira); }
+  setTimeout(() => slide.style.transition = "", 50);
+}
+</script>
+</body>
+</html>
