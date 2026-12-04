@@ -487,7 +487,8 @@ R.prueba = () => {
     <div class="card acento"><h3>La frase de negocio</h3>
       <p>«Si cada sábado revisamos los ${D.cupo} autos que el modelo pone arriba, ${cupo ? f(cupo["de cada 100 marcados abandonan"] / 10, 1) : "—"} de cada 10 revisados iban a abandonar; revisando al azar serían ${f(10 * pc.tasa, 1)}.»</p>
       <p style="margin-top:8px">«El ritmo esperado se equivoca, en la mitad de los autos, en menos de ${f(pr.mae_mediana_s, 1)} segundos por vuelta, siempre que la carrera no tenga incidentes.»</p>
-      <p style="margin-top:8px;color:var(--tinta2);font-size:13px">Qué tienen en común los errores: los abandonos no vistos salen más adelante (mediana ${f(D.errores_c.grid_nv, 0)}.° vs ${f(D.errores_c.grid_v, 0)}.°) y la mitad son choques; los peores errores de ritmo son carreras con lluvia, bandera roja o daño.</p></div>
+      <p style="margin-top:8px;color:var(--tinta2);font-size:13px">Qué tienen en común los errores: los abandonos no vistos salen más adelante (mediana ${f(D.errores_c.grid_nv, 0)}.° vs ${f(D.errores_c.grid_v, 0)}.°) y la mitad son choques; los peores errores de ritmo son carreras con lluvia, bandera roja o daño.</p>
+      <p style="margin-top:8px"><b>Para qué sirve y para qué no:</b> con el costo 1:5, en 2021–2024 lo más barato es no revisar a nadie (${f(pc.politicas.find(p => p.politica.startsWith("no revisar"))["costo por auto"])} por auto, contra ${f(cupo["costo por auto"])} del cupo), porque el abandono bajó a ${pct(pc.tasa)}. La lista sirve para <b>escoger a quién revisar primero</b>, no para justificar revisiones extra.</p></div>
   </div>`;
 };
 
@@ -526,6 +527,10 @@ function dibujarDrift() {
 
 R.nocreer = () => {
   const c = D.confusora;
+  const mejor = D.tabla_c.reduce((x, y) => y.media > x.media ? y : x);
+  const modelos = [...new Set(D.tabla_c.map(r => r.modelo))];
+  const alcanza = modelos.filter(m => D.tabla_c.some(r => r.modelo === m && traslapan([r.media, r.desv], [mejor.media, mejor.desv])));
+  const techo = {n: alcanza.length, fuera: modelos.filter(m => !alcanza.includes(m))};
   return `
   <div class="kicker">Parada 10 · límites</div>
   <h2>En qué no hay que creerle</h2>
@@ -542,7 +547,12 @@ R.nocreer = () => {
       <li>Reglamentos nuevos cambian la relación datos → resultado.</li>
       <li>Choques, lluvia, banderas rojas: el ritmo esperado es el de una carrera <b>sin incidentes</b>.</li></ul></div>
   </div>
-  <div class="nota"><b>El límite que reconocemos:</b> en la prueba el orden por riesgo es ${f(D.prueba_c.ap / D.prueba_c.tasa, 2)} veces el azar, menos que en validación. El techo lo pone lo que se sabe el sábado: la mitad de los abandonos no vistos son choques, que nadie anticipa.</div>`;
+  <div class="card acento" style="margin-top:12px"><h3>El límite que reconocemos: ¿por qué el abandono no mejora más?</h3>
+    <div class="grid3">
+      <p><b>El techo es el dato, no el algoritmo.</b> ${D.empatadas_c} de ${D.tabla_c.length} celdas empatan con la mejor: ${techo.n} de 8 modelos muy distintos alcanzan el mismo AP (~0.32)${techo.fuera.length ? `; solo ${esc(techo.fuera.map(m => "el " + m.toLowerCase()).join(", "))} queda${techo.fuera.length > 1 ? "n" : ""} atrás` : ""}. Si fuera el modelo, alguno se despegaría.</p>
+      <p><b>Lo que no se sabe el sábado.</b> La mitad de los abandonos no vistos son choques (47 % accidentes), y salen más adelante (mediana ${f(D.errores_c.grid_nv, 0)}.° vs ${f(D.errores_c.grid_v, 0)}.°): autos buenos que chocan.</p>
+      <p><b>Aprende, pero menos que en validación.</b> ${f(D.elegido_c.media / D.ref_c[0], 2)}× el azar en validación, ${f(D.prueba_c.ap / D.prueba_c.tasa, 2)}× en la prueba; el orden le gana al azar en las cuatro temporadas (1.12–1.27×). El ritmo sí mejora: ${f(100 * (1 - D.prueba_r.mae / D.prueba_r.mae_ref), 0)} % menos error.</p>
+    </div></div>`;
 };
 
 R.corregido = () => {
