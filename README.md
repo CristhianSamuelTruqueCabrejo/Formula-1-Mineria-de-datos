@@ -18,6 +18,7 @@ El simulador usa los **tres mejores modelos de cada objetivo** de la tabla final
 | `modelos/modelo_*.joblib`, `modelos/metadatos.json` | Los modelos escogidos: los exporta la última celda de la sección 6 |
 | `modelos/sim_*.joblib`, `modelos/pca_caso5.joblib`, `datos/simulador.json` | Los tres mejores de cada objetivo, el PCA del caso 5 y las cifras del simulador: los exporta la sección 7.7 |
 | `datos/participaciones.csv`, `datos/presentacion.json` | Los exporta la misma celda (todas las cifras de la presentación salen de aquí) |
+| `datos/captura_c.jpg`, `datos/captura_e.jpg` | Recortes de `simulador_capturas.pdf` (partes c y e) que muestra la última lámina |
 
 **Los modelos se regeneran cada vez que se corre el notebook completo.**
 
@@ -28,12 +29,5 @@ cd app
 pip install -r requirements.txt
 streamlit run app.py
 ```
-
-## Publicarla (Streamlit Community Cloud, gratis)
-
-1. Subir la carpeta `app/` a un repositorio de GitHub (puede ser la raíz del repositorio o una subcarpeta).
-2. Entrar a <https://share.streamlit.io> con la cuenta de GitHub → **Create app** → escoger el repositorio, la rama y el archivo `app.py` (o `app/app.py`).
-3. En **Advanced settings** escoger **Python 3.12** (o la más nueva disponible).
-4. **Deploy**. La página queda en una dirección `https://<nombre>.streamlit.app`.
 
 `scikit-learn` está fijado en `requirements.txt` en la misma versión con la que se guardaron los modelos: si cambia la versión del kernel, hay que actualizar ese número.
