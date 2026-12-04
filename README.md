@@ -1,5 +1,7 @@
 # F1 · riesgo de abandono y ritmo esperado (página web)
 
+**Página desplegada:** <https://formula-1-mineria-de-datos-ckrp2qrhfk5pazmenxxnnw.streamlit.app/>
+
 Página en Streamlit con la presentación de la sustentación y el **simulador de modelos** (sección 7 de `entrega_final.ipynb`):
 
 - **Riesgo de abandono (`dnf`)**: probabilidad de no terminar y lugar en la lista de revisión de esa carrera.
