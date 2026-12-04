@@ -103,6 +103,23 @@ svg text { font-family: "Titillium Web", system-ui, sans-serif; }
   background: var(--rojo); padding: 12px 30px; border-radius: 999px; text-decoration: none; }
 .boton-meta:hover { background: var(--rojo2); }
 .cuadros { height: 18px; margin: 10px 0 14px; background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 18px 18px; border-radius: 3px; opacity: .9; max-width: 85%; }
+table.heat td.elegido { box-shadow: inset 0 0 0 3px var(--rojo2); }
+table.heat td.elegido::after { content: "★"; position: absolute; margin: -4px 0 0 4px; color: var(--rojo2); font-size: 15px; }
+table.heat td.celda { position: relative; }
+.cont { transform-origin: 0 0; }
+.cifra { font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+.respuesta li { margin: 7px 0; }
+.respuesta li b { color: #fff; }
+.paso { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: start; margin: 8px 0; font-size: 15px; line-height: 1.35; color: #d8d8d8; }
+.paso .n { width: 26px; height: 26px; border-radius: 50%; background: var(--rojo); color: #fff; font-weight: 900; display: grid; place-items: center; font-size: 14px; }
+.captura { width: 100%; max-height: 210px; object-fit: cover; object-position: top left; border-radius: 8px; border: 1px solid #333; display: block; }
+.cambio { margin-top: 18px; color: #e6e6e6; font-size: clamp(13px, 1.2vw, 17px); text-align: center; max-width: 980px;
+  background: rgba(10,10,10,.7); border: 1px solid #3a1210; border-radius: 10px; padding: 8px 16px; }
+.cambio b { color: var(--rojo2); }
+/* modo exportación (PDF): la diapositiva ocupa toda la pantalla, sin controles */
+body.export #slide { inset: 26px 30px 26px 30px; }
+body.export #hud, body.export #minimapa, body.export #velo, body.export #puntos, body.export #btnLargar,
+body.export .pista-hint, body.export .boton-meta { display: none !important; }
 @media (max-width: 900px) { #slide { inset: 56px 8px 70px 8px; } .grid2, .grid3, .grid4 { grid-template-columns: 1fr; } #minimapa { display: none; } #slide .numero { display: none; } }
 </style>
 </head>
@@ -112,6 +129,7 @@ svg text { font-family: "Titillium Web", system-ui, sans-serif; }
 <div id="largada">
   <h1>¿Podemos anticipar <em>el riesgo y el ritmo</em><br>de una carrera?</h1>
   <p class="sub" id="autores"></p>
+  <p class="cambio">Mismo dataset (F1 2003–2024) y mismos dos objetivos del Avance 2. <b>Qué cambió:</b> 15 → 22 variables (7 de historial reciente, por la observación de la sustentación) y dos casos nuevos con PCA.</p>
   <div class="semaforo" aria-label="semáforo de largada">
     <div class="col"><div class="luz"></div><div class="luz"></div></div>
     <div class="col"><div class="luz"></div><div class="luz"></div></div>
@@ -173,37 +191,47 @@ function rampaAzul(t) {               // secuencial de un solo tono (azul 700 �
 
 // ------------------------------------------------------------------ las paradas
 const PARADAS = [
-  {id: "problema", t: "El problema y las dos decisiones"},
+  {id: "resumen", t: "Las dos decisiones y la respuesta"},
   {id: "datos", t: "Los datos y las variables nuevas"},
   {id: "casos", t: "Los seis casos del Pipeline"},
   {id: "pca", t: "PCA, leído"},
   {id: "tabla_c", t: "Tabla final · abandono"},
   {id: "tabla_r", t: "Tabla final · ritmo"},
-  {id: "eleccion", t: "El modelo escogido y lo corregido"},
+  {id: "eleccion", t: "El modelo escogido"},
   {id: "prueba", t: "La prueba, una sola vez"},
   {id: "marcha", t: "Cómo ponerlo a funcionar"},
   {id: "nocreer", t: "En qué no creerle"},
-  {id: "meta", t: "Meta: el simulador"},
+  {id: "corregido", t: "Qué se corrigió desde el Avance 2"},
+  {id: "meta", t: "Meta: el simulador en vivo"},
 ];
 
 // ------------------------------------------------------------------ contenido
 const R = {};
 
-R.problema = () => `
-  <div class="kicker">Parada 1 · el negocio</div>
-  <h2>Dos decisiones antes de que se apaguen las luces</h2>
-  <p class="bajada">Somos el departamento de ingeniería y estrategia de una escudería. El sábado por la noche, con lo que se sabe al terminar la clasificación, hay que decidir:</p>
+R.resumen = () => {
+  const pc = D.prueba_c, pr = D.prueba_r;
+  const cupo = pc.politicas.find(p => p.politica.startsWith("cupo"));
+  return `
+  <div class="kicker">Parada 1 · el negocio y la respuesta</div>
+  <h2>Dos decisiones del sábado por la noche, y qué recomendamos</h2>
+  <p class="bajada">Somos ingeniería y estrategia de una escudería. Al terminar la clasificación, con lo que ya se sabe, hay que decidir:</p>
   <div class="grid2">
-    <div class="card acento"><h3><span class="tag">1 ·</span> ¿A qué autos revisar?</h3>
-      <ul><li><b>Objetivo:</b> <code>dnf</code> = 1 si el auto no termina (${pct(D.g.dnf_tr)} en 2003–2020).</li>
-      <li><b>Error caro:</b> un abandono que no vimos (cuesta 5). Revisar un auto que sí termina cuesta 1.</li>
-      <li><b>Manda:</b> la precisión promedio (AP): premia poner arriba de la lista a los que abandonan. Azar = tasa de abandono.</li></ul></div>
-    <div class="card"><h3><span class="tag">2 ·</span> ¿Qué ritmo esperar?</h3>
-      <ul><li><b>Objetivo:</b> <code>ritmo_carrera</code> = % más lento que el auto más rápido de la carrera.</li>
-      <li><b>Los dos errores cuestan parecido:</b> esperar un auto más rápido (estrategia insostenible) o más lento (oportunidades perdidas).</li>
-      <li><b>Manda:</b> el error absoluto medio (MAE), en puntos de ritmo: 1 punto ≈ 0.9 s por vuelta.</li></ul></div>
-  </div>
-  <div class="nota">La pregunta que cierra el proyecto: <b>¿qué debe hacer el negocio con este resultado, cómo lo pondría a funcionar y cuándo debe dejar de creerle?</b></div>`;
+    <div>
+      <div class="card" style="margin-bottom:12px"><h3><span class="tag">1 ·</span> ¿A qué autos revisar primero?</h3>
+        <ul><li><code>dnf</code> = 1 si el auto no termina (${pct(D.g.dnf_tr)} en 2003–2020).</li>
+        <li>Error caro: un abandono que no vimos (cuesta 5); revisar uno que termina cuesta 1.</li>
+        <li>Manda la precisión promedio (AP): poner arriba a los que abandonan. Azar = tasa de abandono.</li></ul></div>
+      <div class="card"><h3><span class="tag">2 ·</span> ¿Qué ritmo esperar el domingo?</h3>
+        <ul><li><code>ritmo_carrera</code> = % más lento que el auto más rápido de la carrera.</li>
+        <li>Los dos errores cuestan parecido: manda el error absoluto medio (MAE); 1 punto ≈ 0.9 s por vuelta.</li></ul></div>
+    </div>
+    <div class="card acento respuesta"><h3>La respuesta, en una lámina</h3><ul>
+      <li><b>Qué hacer:</b> revisar primero los ${D.cupo} autos de mayor riesgo de cada carrera. En 2021–2024, ${cupo ? f(cupo["de cada 100 marcados abandonan"], 0) : "—"} de cada 100 marcados abandonaron; al azar, ${f(100 * pc.tasa, 0)}. Es una lista de prioridad, no una alarma.</li>
+      <li><b>Ritmo:</b> usarlo como referencia de una carrera limpia. En la mitad de los autos se equivoca en menos de ${f(pr.mae_mediana_s, 1)} s por vuelta; si el domingo un auto va muy por debajo, revisar daño o reglaje.</li>
+      <li><b>Cómo:</b> el sábado por la noche, con la clasificación; revisión cada 5 carreras; reentrenar con cada cambio de reglamento.</li>
+      <li><b>Cuándo dejar de creerle:</b> pilotos o equipos nuevos, carreras caóticas (lluvia, bandera roja) o si la lista deja de abandonar más que el promedio.</li></ul></div>
+  </div>`;
+};
 
 R.datos = () => {
   const g = D.g;
@@ -259,7 +287,6 @@ R.casos = () => {
 R.pca = () => {
   const p5 = D.pca["5"], p6 = D.pca["6"];
   const n = D.nombres_cp || {};
-  const cuart = D.cuartil.map(c => `<tr><td>${esc(c.cuartil)}</td><td class="num">${f(c.dnf, 1)} %</td><td class="num">${f(c.ritmo, 2)} %</td></tr>`).join("");
   const top = cp => D.cargas5.slice().sort((a, b) => Math.abs(b[cp]) - Math.abs(a[cp])).slice(0, 5)
     .map(r => `<span class="chip">${esc(r.columna)} <b style="color:${r[cp] > 0 ? "#f5a77c" : "#9cc7f7"}">${r[cp] > 0 ? "+" : ""}${f(r[cp], 2)}</b></span>`).join("");
   return `
@@ -269,23 +296,56 @@ R.pca = () => {
   <div class="grid2">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <h3>Sedimentación</h3>
+        <h3>Sedimentación: cuántos componentes</h3>
         <div class="seg" id="segPca"><button data-c="5" class="on">caso 5 · ${p5.cols} col.</button><button data-c="6">caso 6 · ${p6.cols} col.</button></div>
       </div>
       <svg id="scree" viewBox="0 0 560 250" style="width:100%"></svg>
       <div class="leyenda"><span><i style="background:var(--s1)"></i>% de varianza de cada componente</span>
         <span><i style="background:var(--s2);height:3px"></i>% acumulado</span><span>– – 90 %</span></div>
     </div>
-    <div>
-      <div class="card acento" style="margin-bottom:12px"><h3>CP1 · ${esc(n.CP1 ? n.CP1.nombre : "—")}</h3>
-        <p style="margin-bottom:6px">${esc(n.CP1 ? n.CP1.explicacion : "")}</p><div class="chips">${top("CP1")}</div></div>
-      <div class="card" style="margin-bottom:12px"><h3>CP2 · ${esc(n.CP2 ? n.CP2.nombre : "—")}</h3>
-        <p style="margin-bottom:6px">${esc(n.CP2 ? n.CP2.explicacion : "")}</p><div class="chips">${top("CP2")}</div></div>
-      <div class="card"><h3>CP1 ordena el riesgo y el ritmo (caso 5, entrenamiento)</h3>
-        <table class="t"><thead><tr><th>Cuartil de CP1</th><th class="num">% abandono</th><th class="num">Ritmo mediano</th></tr></thead><tbody>${cuart}</tbody></table></div>
+    <div class="card">
+      <h3>Biplot: los autos sobre CP1 y CP2 (caso 5, entrenamiento)</h3>
+      <svg id="biplot" viewBox="0 0 560 250" style="width:100%"></svg>
+      <div class="leyenda"><span><i style="background:#8a8a8a;border-radius:50%"></i>terminó</span><span><i style="background:#ff5a4f;border-radius:50%"></i>abandonó</span>
+        <span>flechas: las 3 variables que más cargan en cada componente</span></div>
     </div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card acento"><h3>CP1 · ${esc(n.CP1 ? n.CP1.nombre : "—")} (${f(100 * p5.var[0], 0)} %)</h3>
+      <p style="margin-bottom:6px">${esc(n.CP1 ? n.CP1.explicacion : "")}</p><div class="chips">${top("CP1")}</div>
+      <p style="margin-top:6px">Ordena el riesgo: del cuartil más bajo al más alto de CP1, el abandono sube de <b>${f(D.cuartil[0].dnf, 1)} %</b> a <b>${f(D.cuartil[3].dnf, 1)} %</b>.</p></div>
+    <div class="card"><h3>CP2 · ${esc(n.CP2 ? n.CP2.nombre : "—")} (${f(100 * p5.var[1], 0)} %)</h3>
+      <p style="margin-bottom:6px">${esc(n.CP2 ? n.CP2.explicacion : "")}</p><div class="chips">${top("CP2")}</div></div>
   </div>`;
 };
+function dibujarBiplot() {
+  const svg = document.getElementById("biplot"); if (!svg || !D.sim) return;
+  const P = D.sim.pca_puntos, W = 560, H = 250, m = {l: 34, r: 10, t: 8, b: 30};
+  const xs = P.map(p => p.cp1), ys = P.map(p => p.cp2);
+  const q = (a, k) => { const s = a.slice().sort((u, v) => u - v); return s[Math.floor(k * (s.length - 1))]; };
+  const x0 = q(xs, .005) - .5, x1 = q(xs, .995) + .5, y0 = q(ys, .005) - .5, y1 = q(ys, .995) + .5;
+  const x = v => m.l + (W - m.l - m.r) * (v - x0) / (x1 - x0), y = v => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
+  let out = "";
+  for (let v = Math.ceil(x0); v <= x1; v += 2) out += `<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--rejilla)"/><text x="${x(v)}" y="${H - m.b + 12}" fill="var(--tinta2)" font-size="10" text-anchor="middle">${v}</text>`;
+  for (let v = Math.ceil(y0); v <= y1; v += 2) out += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rejilla)"/><text x="${m.l - 5}" y="${y(v) + 3}" fill="var(--tinta2)" font-size="10" text-anchor="end">${v}</text>`;
+  const dentro = p => p.cp1 >= x0 && p.cp1 <= x1 && p.cp2 >= y0 && p.cp2 <= y1;
+  P.filter(p => dentro(p) && !p.dnf).forEach(p => out += `<circle cx="${x(p.cp1).toFixed(1)}" cy="${y(p.cp2).toFixed(1)}" r="1.8" fill="#8a8a8a" opacity=".35"/>`);
+  P.filter(p => dentro(p) && p.dnf).forEach(p => out += `<circle cx="${x(p.cp1).toFixed(1)}" cy="${y(p.cp2).toFixed(1)}" r="2" fill="#ff5a4f" opacity=".6"/>`);
+  const por = cp => D.cargas5.slice().sort((a, b) => Math.abs(b[cp]) - Math.abs(a[cp]));
+  const fl = [...new Set([...por("CP1").slice(0, 3), ...por("CP2").slice(0, 3)])];
+  const k = 0.45 * Math.min(x1 - x0, y1 - y0) / Math.max(...fl.map(r => Math.hypot(r.CP1, r.CP2)));
+  out += `<defs><marker id="pt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker></defs>`;
+  const et = fl.map(r => ({r, ex: x(r.CP1 * k), ey: y(r.CP2 * k), der: r.CP1 >= 0}));
+  et.forEach(e => out += `<line x1="${x(0)}" y1="${y(0)}" x2="${e.ex}" y2="${e.ey}" stroke="#fff" stroke-width="1.6" marker-end="url(#pt)"/>`);
+  [true, false].forEach(lado => {             // etiquetas sin encimarse: separadas al menos 13 px en vertical
+    const g = et.filter(e => e.der === lado).sort((a, b) => a.ey - b.ey); let prev = -1e9;
+    g.forEach(e => { e.ly = Math.max(e.ey + 4, prev + 13); prev = e.ly; }); });
+  et.forEach(e => out += `<text x="${e.ex + (e.der ? 6 : -6)}" y="${e.ly}" fill="#fff" font-size="10.5" font-weight="700" text-anchor="${e.der ? "start" : "end"}" paint-order="stroke" stroke="#000" stroke-width="3">${esc(e.r.columna)}</text>`);
+  const n = D.nombres_cp || {};
+  out += `<text x="${W - m.r}" y="${H - 4}" fill="var(--tinta)" font-size="11" text-anchor="end">CP1 · ${esc(n.CP1 ? n.CP1.nombre : "")} →</text>
+    <text x="${m.l + 4}" y="${m.t + 10}" fill="var(--tinta)" font-size="11">↑ CP2 · ${esc(n.CP2 ? n.CP2.nombre : "")}</text>`;
+  svg.innerHTML = out;
+}
 function dibujarScree(c) {
   const p = D.pca[String(c)], svg = document.getElementById("scree"); if (!svg) return;
   const var_ = p.var, n = var_.length, W = 560, H = 250, m = {l: 38, r: 10, t: 10, b: 28};
@@ -316,11 +376,13 @@ function tablaFinal(obj) {
   const mejor = T.reduce((a, b) => (mayor ? b.media > a.media : b.media < a.media) ? b : a);
   const lo = Math.min(...T.map(r => r.media)), hi = Math.max(...T.map(r => r.media));
   const cel = (m, c) => T.find(r => r.modelo === m && r.caso === c);
+  const eleg = obj === "c" ? D.elegido_c : D.elegido_r;
   const filas = modelos.map(m => `<tr><td>${esc(m)}</td>${[1, 2, 3, 4, 5, 6].map(c => {
       const r = cel(m, c); const t = mayor ? (r.media - lo) / (hi - lo) : (hi - r.media) / (hi - lo);
       const emp = traslapan([r.media, r.desv], [mejor.media, mejor.desv]); const esMejor = r === mejor;
-      return `<td class="celda ${esMejor ? "mejor" : ""} ${emp ? "" : "fuera"}" style="background:${rampaAzul(t)};color:${t > .55 ? "#0b0b0b" : "#fff"}"
-        data-tip="<b>${esc(m)}</b> · caso ${esc(nombreCaso(c))}<br>${f(r.media)} ± ${f(r.desv)}<br>${esMejor ? "la mejor celda" : (emp ? "empata con la mejor (bandas se cruzan)" : "no alcanza a la mejor")}">
+      const esEleg = m === eleg.modelo && c === eleg.caso;
+      return `<td class="celda ${esMejor ? "mejor" : ""} ${esEleg ? "elegido" : ""} ${emp ? "" : "fuera"}" style="background:${rampaAzul(t)};color:${t > .55 ? "#0b0b0b" : "#fff"}"
+        data-tip="<b>${esc(m)}</b> · caso ${esc(nombreCaso(c))}<br>${f(r.media)} ± ${f(r.desv)}<br>${esMejor ? "la mejor celda" : (emp ? "empata con la mejor (bandas se cruzan)" : "no alcanza a la mejor")}${esEleg ? "<br><b>★ el escogido</b>" : ""}">
         ${f(r.media)}<div class="sd">± ${f(r.desv)}</div></td>`; }).join("")}</tr>`).join("");
   const ref = obj === "c" ? D.ref_c : D.ref_r;
   const ef = obj === "c" ? D.efecto_pca_c : D.efecto_pca_r;
@@ -338,7 +400,7 @@ function tablaFinal(obj) {
   <div class="card"><table class="t heat"><thead><tr><th>Modelo</th>${[1, 2, 3, 4, 5, 6].map(c => `<th style="text-align:center">${casoCorto(c)}</th>`).join("")}</tr></thead>
     <tbody>${filas}</tbody></table>
     <div class="leyenda"><span><i style="background:${rampaAzul(1)}"></i>mejor</span><span><i style="background:${rampaAzul(0)}"></i>peor</span>
-      <span><i style="outline:2px solid #fff;background:transparent"></i>la mejor celda</span><span>atenuada: su banda no toca la de la mejor</span></div></div>
+      <span><i style="outline:2px solid #fff;background:transparent"></i>la mejor celda</span><span><i style="box-shadow:inset 0 0 0 2px var(--rojo2);background:transparent"></i>★ el escogido</span><span>atenuada: su banda no toca la de la mejor</span></div></div>
   <div class="grid3" style="margin-top:12px">
     <div class="card"><h3>¿Qué hizo PCA? (5 vs 3, 6 vs 4)</h3>
       <p><b>Ayudó:</b> ${cuenta.ayudo.length ? esc(cuenta.ayudo.join(", ")) : "en ningún modelo"}.</p>
@@ -347,7 +409,8 @@ function tablaFinal(obj) {
     <div class="card"><h3>Los árboles sí lo sienten</h3><p>Cortan una variable a la vez; PCA gira los ejes y cada corte mezcla variables.</p>
       <p style="margin-top:4px;color:var(--tinta2);font-size:13px">Diferencia con PCA (etiquetas / one-hot): ${esc(arbolTxt)}</p></div>
     <div class="card acento"><h3>Mejor caso: ${esc(casoCorto(r1.caso))}</h3>
-      <p>${esc(r1.modelo)}: <b>${f(r1.media)} ± ${f(r1.desv)}</b>. El segundo caso (${esc(casoCorto(r2.caso))}, ${esc(r2.modelo)}: ${f(r2.media)}) ${r2.distingue ? "<b>queda fuera de las bandas: la diferencia es medible</b>" : "<b>cae dentro de las bandas: no hay diferencia medible</b>"}.</p></div>
+      <p>${esc(r1.modelo)}: <b>${f(r1.media)} ± ${f(r1.desv)}</b>. El segundo caso (${esc(casoCorto(r2.caso))}, ${esc(r2.modelo)}: ${f(r2.media)}) ${r2.distingue ? "<b>queda fuera de las bandas: la diferencia es medible</b>" : "<b>cae dentro de las bandas: no hay diferencia medible</b>"}.</p>
+      <p style="margin-top:6px">★ Escogido: <b>${esc(eleg.modelo)}, caso ${eleg.caso}</b> (${f(eleg.media)} ± ${f(eleg.desv)}): empata con la mejor.</p></div>
   </div>`;
 }
 R.tabla_c = () => tablaFinal("c");
@@ -355,35 +418,37 @@ R.tabla_r = () => tablaFinal("r");
 
 R.eleccion = () => {
   const ec = D.elegido_c, er = D.elegido_r;
+  const top3 = (L, mayor) => !L ? "" : `<table class="t"><thead><tr><th>Modelo</th><th>Caso</th><th class="num">${mayor ? "AP" : "MAE"} (media ± desv.)</th><th>Por qué está</th></tr></thead><tbody>${
+    L.map(r => `<tr><td>${r.por_que.startsWith("el escogido") ? "★ " : ""}<b>${esc(r.modelo)}</b></td><td>${r.caso}</td><td class="num">${f(r.media)} ± ${f(r.desv)}</td><td style="color:var(--tinta2)">${
+      r.por_que.startsWith("el escogido") ? "el escogido" : esc(r.por_que)}</td></tr>`).join("")}</tbody></table>`;
   return `
   <div class="kicker">Parada 7 · la elección</div>
   <h2>Se escoge dentro del empate, no por el número más alto</h2>
-  <p class="bajada">Regla fijada antes de ver las tablas: las celdas cuya banda toca la de la mejor empatan; entre ellas gana la más interpretable, con la preparación más legible. PCA va al final del desempate: solo gana si gana de forma medible.</p>
+  <p class="bajada">Regla fijada antes de ver las tablas: las celdas cuya banda toca la de la mejor empatan; entre ellas gana la más interpretable, con la preparación más legible. PCA solo gana si gana de forma medible, y no lo hizo en ningún modelo.</p>
   <div class="grid2">
-    <div class="card acento"><h3>Abandono → ${esc(ec.modelo)}</h3>
+    <div class="card acento"><h3>Abandono → ★ ${esc(ec.modelo)}</h3>
       <p>Caso ${esc(nombreCaso(ec.caso))} · ${esc(ec.hiper)}</p>
-      <p>AP en validación: <b>${f(ec.media)} ± ${f(ec.desv)}</b> (la mejor: ${esc(D.mejor_c.modelo)}, ${f(D.mejor_c.media)}; empatan ${D.empatadas_c} de ${D.tabla_c.length}).</p></div>
-    <div class="card"><h3>Ritmo → ${esc(er.modelo)}</h3>
+      <p>AP en validación: <b>${f(ec.media)} ± ${f(ec.desv)}</b>. La mejor (${esc(D.mejor_c.modelo)}, ${f(D.mejor_c.media)}) no se distingue: empatan ${D.empatadas_c} de ${D.tabla_c.length} celdas.</p>
+      <p style="margin-top:4px">Por qué: sus coeficientes se leen (qué sube el riesgo) y no se ajusta de más con 7 mil filas.</p></div>
+    <div class="card acento"><h3>Ritmo → ★ ${esc(er.modelo)}</h3>
       <p>Caso ${esc(nombreCaso(er.caso))} · ${esc(er.hiper)}</p>
-      <p>MAE en validación: <b>${f(er.media)} ± ${f(er.desv)}</b> (la mejor: ${esc(D.mejor_r.modelo)}, ${f(D.mejor_r.media)}; empatan ${D.empatadas_r} de ${D.tabla_r.length}).</p></div>
+      <p>MAE en validación: <b>${f(er.media)} ± ${f(er.desv)}</b>. La mejor (${esc(D.mejor_r.modelo)}, ${f(D.mejor_r.media)}) no se distingue: empatan ${D.empatadas_r} de ${D.tabla_r.length} celdas.</p>
+      <p style="margin-top:4px">Por qué: sin escalar y con etiquetas, la preparación más simple; da importancia de variables.</p></div>
   </div>
-  <div class="card" style="margin-top:12px">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h3>Lo corregido: «los resultados no son muy buenos» → 7 variables de historial</h3>
-      <div class="seg" id="segNuevas"><button data-o="ritmo" class="on">Ritmo (MAE)</button><button data-o="dnf">Abandono (AP)</button></div></div>
-    <svg id="dumbbell" viewBox="0 0 900 250" style="width:100%"></svg>
-    <div class="leyenda"><span><i style="background:#8a8a8a;border-radius:50%"></i>sin las variables nuevas (como en el Avance 2)</span>
-      <span><i style="background:var(--s1);border-radius:50%"></i>con las variables nuevas</span><span>barra = ± 1 desviación · mismo modelo, mismos folds</span></div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card"><h3>Los tres de abandono que pasan al simulador</h3>${top3(D.sim && D.sim.modelos_dnf, true)}</div>
+    <div class="card"><h3>Los tres de ritmo que pasan al simulador</h3>${top3(D.sim && D.sim.modelos_ritmo, false)}</div>
   </div>`;
 };
-function dibujarDumbbell(obj) {
-  const svg = document.getElementById("dumbbell"); if (!svg) return;
+function dibujarDumbbell(obj, id) {
+  const svg = document.getElementById(id); if (!svg) return;
   const rows = D.efecto_nuevas.filter(r => r.objetivo === obj);
-  const W = 900, H = 250, m = {l: 150, r: 150, t: 8, b: 24}, ih = H - m.t - m.b, rh = ih / rows.length;
+  const W = 560, H = 250, m = {l: 118, r: 118, t: 8, b: 24}, ih = H - m.t - m.b, rh = ih / rows.length;
   const vals = rows.flatMap(r => [r.sin[0] - r.sin[1], r.sin[0] + r.sin[1], r.con[0] - r.con[1], r.con[0] + r.con[1]]);
   const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * .05;
   const x = v => m.l + (W - m.l - m.r) * (v - lo + pad) / (hi - lo + 2 * pad);
   let out = "";
-  const ticks = 5; for (let i = 0; i <= ticks; i++) { const v = lo - pad + (hi - lo + 2 * pad) * i / ticks;
+  const ticks = 4; for (let i = 0; i <= ticks; i++) { const v = lo - pad + (hi - lo + 2 * pad) * i / ticks;
     out += `<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--rejilla)"/><text x="${x(v)}" y="${H - 8}" fill="var(--tinta2)" font-size="11" text-anchor="middle">${v.toFixed(3)}</text>`; }
   rows.forEach((r, i) => {
     const cy = m.t + rh * (i + .5);
@@ -394,7 +459,7 @@ function dibujarDumbbell(obj) {
       <circle cx="${x(r.sin[0])}" cy="${cy}" r="5" fill="#8a8a8a" stroke="var(--superficie)" stroke-width="2"/>
       <circle cx="${x(r.con[0])}" cy="${cy}" r="6" fill="var(--s1)" stroke="var(--superficie)" stroke-width="2"/>
       <rect x="0" y="${cy - rh / 2}" width="${W}" height="${rh}" fill="transparent" data-tip="<b>${esc(r.modelo)}</b> · caso ${esc(nombreCaso(r.caso))}<br>sin: ${f(r.sin[0])} ± ${f(r.sin[1])}<br>con: ${f(r.con[0])} ± ${f(r.con[1])}<br>${veredicto}"/>
-      <text x="${W - m.r + 10}" y="${cy + 4}" fill="${r.medible && r.mejora ? "var(--bueno)" : "var(--tinta2)"}" font-size="12">${(r.con[0] - r.sin[0] > 0 ? "+" : "") + f(r.con[0] - r.sin[0])} · ${r.medible ? (r.mejora ? "medible ✓" : "peor") : "dentro de bandas"}</text>`;
+      <text x="${W - m.r + 8}" y="${cy + 4}" fill="${r.medible && r.mejora ? "var(--bueno)" : "var(--tinta2)"}" font-size="11.5">${(r.con[0] - r.sin[0] > 0 ? "+" : "") + f(r.con[0] - r.sin[0])} · ${r.medible ? (r.mejora ? "medible ✓" : "peor") : "en bandas"}</text>`;
   });
   svg.innerHTML = out; conTooltip(svg);
 }
@@ -411,7 +476,7 @@ R.prueba = () => {
   <h2>2021–2024: la prueba se abre una sola vez</h2>
   <p class="bajada">Modelos, umbral y cupo ya estaban fijos. La prueba ya se había abierto en el Avance 2 con otros modelos (logística V1 y Random Forest V3): se dice, y el cambio de modelo sale de escoger entre los seis casos, no de mirar la prueba.</p>
   <div class="grid4">
-    <div class="tile"><div class="v">${f(veces, 2)}×</div><div class="l">mejor que el azar al ordenar los autos por riesgo (AP ${f(pc.ap)} vs ${f(pc.tasa)})</div></div>
+    <div class="tile"><div class="v">${f(veces, 2)}×</div><div class="l">mejor que el azar al ordenar por riesgo (AP ${f(pc.ap)} vs ${f(pc.tasa)}). En validación era ${f(D.elegido_c.media / D.ref_c[0], 2)}×: <b style="color:#fff">la señal se debilita</b></div></div>
     <div class="tile"><div class="v">${cupo ? f(cupo["de cada 100 marcados abandonan"], 0) : "—"} / 100</div><div class="l">de los autos en la lista de ${D.cupo} por carrera abandonan; al azar serían ${f(100 * pc.tasa, 0)}</div></div>
     <div class="tile"><div class="v">${f(pr.mae_mediana_s, 1)} s</div><div class="l">por vuelta yerra el ritmo en la mitad de los autos (MAE ${f(pr.mae)} puntos)</div></div>
     <div class="tile"><div class="v">${f(100 * red, 0)} %</div><div class="l">menos error que suponer el ritmo típico (${f(pr.mae_ref)} puntos)</div></div>
@@ -477,27 +542,60 @@ R.nocreer = () => {
       <li>Reglamentos nuevos cambian la relación datos → resultado.</li>
       <li>Choques, lluvia, banderas rojas: el ritmo esperado es el de una carrera <b>sin incidentes</b>.</li></ul></div>
   </div>
-  <div class="card" style="margin-top:12px"><h3>Qué se señaló en el Avance 2, qué se hizo y cómo cambió</h3>
-    <table class="t"><thead><tr><th>Se señaló</th><th>Se hizo</th><th>Cómo cambió el resultado</th></tr></thead><tbody>
-    ${D.correcciones.map(r => `<tr><td>${esc(r.senalado)}</td><td>${esc(r.hecho)}</td><td>${esc(r.efecto)}</td></tr>`).join("")}</tbody></table></div>`;
+  <div class="nota"><b>El límite que reconocemos:</b> en la prueba el orden por riesgo es ${f(D.prueba_c.ap / D.prueba_c.tasa, 2)} veces el azar, menos que en validación. El techo lo pone lo que se sabe el sábado: la mitad de los abandonos no vistos son choques, que nadie anticipa.</div>`;
 };
 
-R.meta = () => `
-  <div class="kicker">Meta</div>
+R.corregido = () => {
+  const pc = D.prueba_c, cupo = pc.politicas.find(p => p.politica.startsWith("cupo")), umb = pc.politicas.find(p => p.politica.startsWith("umbral"));
+  const rf = D.efecto_pca_r.find(e => e.modelo === "Random Forest"), gb = D.efecto_pca_r.find(e => e.modelo === "Gradient Boosting");
+  const filas = [
+    ["«Los resultados de los modelos no son muy buenos» (profesor, sustentación del Avance 2).",
+     "7 variables de historial reciente, sin fuga: forma del auto y del piloto, accidentes, abandonos de la escudería y del circuito, gap con el compañero.",
+     D.correcciones[0].efecto],
+    ["El umbral fijo quedó viejo en la prueba (lo vio el grupo en el Avance 2).",
+     `Segunda política: cupo fijo de ${D.cupo} autos por carrera, que no depende de la tasa de abandono, y seguimiento por temporada.`,
+     `Con el cupo, de cada 100 marcados abandonan ${f(cupo["de cada 100 marcados abandonan"], 0)} (al azar, ${f(100 * pc.tasa, 0)}). El umbral marca el ${f(umb["% marcados"], 0)} % de los autos; el cupo, el ${f(cupo["% marcados"], 0)} %.`],
+    ["La tabla final pide los seis casos con PCA (enunciado del corte 3).",
+     "PCA dentro del Pipeline, con la regla del 90 % de varianza fijada antes de ver la tabla.",
+     `No mejora nada medible; en ritmo empeora a los árboles (Random Forest +${f(rf.et.dif)}, Gradient Boosting +${f(gb.et.dif)}). No se escoge.`]];
+  return `
+  <div class="kicker">Parada 11 · lo corregido</div>
+  <h2>Qué se señaló en el Avance 2, qué se hizo y cómo cambió</h2>
+  <div class="card"><table class="t"><thead><tr><th style="width:24%">Se señaló</th><th style="width:34%">Se hizo</th><th>Cómo cambió el resultado</th></tr></thead><tbody>
+    ${filas.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table></div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card"><h3>Ritmo (MAE, más bajo es mejor): las variables nuevas sí ayudan</h3><svg id="dumbRitmo" viewBox="0 0 560 250" style="width:100%"></svg></div>
+    <div class="card"><h3>Abandono (AP, más alto es mejor): ganancia pequeña</h3><svg id="dumbDnf" viewBox="0 0 560 250" style="width:100%"></svg></div>
+  </div>
+  <div class="leyenda"><span><i style="background:#8a8a8a;border-radius:50%"></i>sin las variables nuevas (como en el Avance 2)</span>
+    <span><i style="background:var(--s1);border-radius:50%"></i>con las variables nuevas</span><span>barra = ± 1 desviación · mismo modelo, mismos folds</span></div>`;
+};
+
+R.meta = () => {
+  const cap = D.capturas || {};
+  return `
+  <div class="kicker">Meta · simulación en vivo</div>
   <div class="cuadros"></div>
   <h2>Ahora, pruébelo con una carrera</h2>
-  <p class="bajada">El simulador carga los dos modelos escogidos, reentrenados con 2003–2024. Escoja una carrera y un piloto, cambie sus datos y vea el riesgo de abandono, su lugar en la lista de revisión de esa carrera y el ritmo esperado.</p>
-  <div class="grid3">
-    <div class="card"><h3>Qué debe hacer el negocio</h3><p>Usar el riesgo como <b>lista de prioridad con cupo fijo</b>, no como alarma automática, y el ritmo como <b>referencia de una carrera limpia</b>.</p></div>
-    <div class="card"><h3>Cómo ponerlo a funcionar</h3><p>Sábado por la noche, con la clasificación; revisión cada 5 carreras; reentrenar con cada cambio de reglamento.</p></div>
-    <div class="card"><h3>Cuándo dejar de creerle</h3><p>Pilotos nuevos, equipos nuevos, carreras caóticas, o si la lista deja de abandonar más que el promedio.</p></div>
-  </div>
-  <a class="boton-meta" href="${URL_SIMULADOR}" onclick="return abrirSimulador(event)">🏁 Abrir el simulador</a>`;
+  <p class="bajada">El simulador (Streamlit) carga los <b>tres mejores modelos de cada objetivo</b>, los mismos Pipeline de la tabla final, guardados con joblib y <b>ajustados con 2003–2020</b>: por eso puede decir quién acertó en 2021–2024.</p>
+  <div class="grid2">
+    <div class="card"><h3>El recorrido de la demo (unos 4 minutos)</h3>
+      <div class="paso"><span class="n">a</span><span><b>Los datos:</b> ${mil(D.g.participaciones)} participaciones; abandono desbalanceado y ritmo con cola larga.</span></div>
+      <div class="paso"><span class="n">c</span><span><b>Simular un auto:</b> Hamilton, Bahréin 2021. Los seis modelos predicen al tiempo; luego mover una variable (p. ej. la posición de salida) y ver qué modelo cambia.</span></div>
+      <div class="paso"><span class="n">d</span><span><b>Qué mueve la predicción:</b> el riesgo lo mueve sobre todo la fiabilidad (escudería, circuito, largar atrás); el ritmo, qué tan cerca de la pole clasificó.</span></div>
+      <div class="paso"><span class="n">e</span><span><b>Cuando no coinciden:</b> Sainz, São Paulo 2024. Solo Gradient Boosting lo marca, y acierta: chocó.</span></div>
+      <div class="paso"><span class="n">f</span><span><b>PCA:</b> dónde cae el auto simulado sobre «Distancia a la punta» y «Fragilidad reciente».</span></div>
+      <a class="boton-meta" href="${URL_SIMULADOR}" onclick="return abrirSimulador(event)">🏁 Abrir el simulador</a></div>
+    <div>
+      ${cap.c ? `<div class="card" style="margin-bottom:12px"><h3>c · los tres modelos lado a lado</h3><img class="captura" src="${cap.c}" alt="captura de la parte c del simulador"></div>` : ""}
+      ${cap.e ? `<div class="card"><h3>e · un caso de la prueba en que no coinciden</h3><img class="captura" src="${cap.e}" alt="captura de la parte e del simulador"></div>` : ""}
+    </div>
+  </div>`;
+};
 
-const DESPUES = {pca: () => { dibujarScree(5); document.querySelectorAll("#segPca button").forEach(b => b.onclick = () => {
+const DESPUES = {pca: () => { dibujarScree(5); dibujarBiplot(); document.querySelectorAll("#segPca button").forEach(b => b.onclick = () => {
     document.querySelectorAll("#segPca button").forEach(x => x.classList.toggle("on", x === b)); dibujarScree(b.dataset.c); }); },
-  eleccion: () => { dibujarDumbbell("ritmo"); document.querySelectorAll("#segNuevas button").forEach(b => b.onclick = () => {
-    document.querySelectorAll("#segNuevas button").forEach(x => x.classList.toggle("on", x === b)); dibujarDumbbell(b.dataset.o); }); },
+  corregido: () => { dibujarDumbbell("ritmo", "dumbRitmo"); dibujarDumbbell("dnf", "dumbDnf"); },
   marcha: dibujarDrift};
 
 
@@ -728,15 +826,29 @@ function pintarNavegacion() {
 }
 function mostrar(i) {
   const p = PARADAS[i];
-  slide.innerHTML = `<div class="franja"></div><div class="numero">${i === N - 1 ? "🏁" : String(i + 1).padStart(2, "0")}</div>` + R[p.id]();
+  slide.innerHTML = `<div class="franja"></div><div class="numero">${i === N - 1 ? "🏁" : String(i + 1).padStart(2, "0")}</div><div class="cont">` + R[p.id]() + `</div>`;
   conTooltip(slide);
   if (DESPUES[p.id]) DESPUES[p.id]();
+  llenar();
   slide.scrollTop = 0;
   requestAnimationFrame(() => slide.classList.add("visible"));
   hud.textContent = i === N - 1 ? "Bandera a cuadros" : `Parada ${i + 1} de ${N - 1} · ${p.t}`;
   modoCamara = "orbita"; anguloOrbita = -0.6;
   pintarNavegacion();
 }
+// Escala el contenido (zoom) para que llene el alto disponible de la diapositiva sin desbordarse
+function llenar() {
+  const c = slide.querySelector(".cont"); if (!c) return;
+  const cs = getComputedStyle(slide);
+  const alto = slide.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const escala = slide.getBoundingClientRect().height / slide.offsetHeight || 1;   // la animación de entrada encoge la diapositiva
+  const cabe = z => { c.style.zoom = z; return c.getBoundingClientRect().height / escala <= alto - 2; };
+  let lo = 0.6, hi = 2.1;
+  if (cabe(hi)) return;
+  for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (cabe(mid)) lo = mid; else hi = mid; }
+  c.style.zoom = lo;
+}
+addEventListener("resize", () => { if (slide.classList.contains("visible")) llenar(); });
 function ir(i) {
   if (i < 0 || i >= N || i === actual || largada.style.display !== "none") return;
   let destino = posParada(i);
@@ -813,6 +925,7 @@ document.getElementById("btnLargar").onclick = largar;
 if (!D) document.getElementById("autores").textContent = "No se encontró presentacion.json: corra el notebook completo para generarlo.";
 if (D && D.prototipo) document.querySelector("#hud .equipo").insertAdjacentHTML("beforeend", ' <span style="color:#d28e05;font-size:11px;letter-spacing:0">· PROTOTIPO: cifras de prueba</span>');
 
+if (/export/.test(location.hash)) document.body.classList.add("export");
 // Atajo: #parada=N abre directamente la diapositiva N (sin semáforo)
 const mHash = location.hash.match(/parada=(\d+)/);
 if (mHash) {
